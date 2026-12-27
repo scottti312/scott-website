@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cuepad: your iPhone or iPad, now a macro pad</title>
+<meta name="description" content="Big, tactile keys, a dial and a trackpad for your Mac, Windows or Linux PC. No account, no cloud, no subscription.">
+<meta name="theme-color" content="#FF4F79">
+<meta property="og:title" content="Cuepad">
+<meta property="og:description" content="Your iPhone or iPad, now a macro pad for your computer.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.scott-ti.com/cuepad">
+<meta property="og:image" content="https://www.scott-ti.com/cuepad/og.jpg">
+<link rel="canonical" href="https://www.scott-ti.com/cuepad">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/cuepad/icon.png">
+<link rel="apple-touch-icon" href="/cuepad/icon.png">
+<link rel="preload" href="/cuepad/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/cuepad/style.css">
+</head>
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
+<a class="skip" href="#try">Skip to the keys</a>
+
+<header data-calm>
+  <a class="brand" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 82 88 12M66 12h22v22M8 74h10v18M20 62h10v18" transform="translate(2 0)" fill="none" stroke="#FFC93C" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="27" y="29" width="48" height="52" rx="14" fill="#FFB3C6"/><rect x="27" y="25" width="48" height="48" rx="14" fill="#fff"/></svg>Cuepad</a>
+  <nav aria-label="Main">
+    <a class="wide" href="#try">Try it</a>
+    <a class="wide" href="#private">Privacy</a>
+    <a class="wide" href="https://github.com/scottti312/cuepad">GitHub</a>
+    <button id="sound" type="button" aria-pressed="true" aria-label="Key sounds"><i data-i="sound"></i></button>
+  </nav>
+</header>
+
+<main>
+  <section id="top" data-sec="hero">
+    <div class="copy">
+      <h1 data-calm>The right key, on&nbsp;cue.</h1>
+      <p class="lead" data-calm>Cuepad turns your iPhone or iPad into big, tactile keys, a dial and a trackpad for your Mac, Windows or Linux PC.</p>
+      <div class="row" data-calm>
+        <a class="key wide-key" style="--t:#fff;--s:#FFB3C6;--k:#4A0F20" href="#get"><span class="cap">Get Cuepad</span></a>
+        <a class="key wide-key" style="--t:#FFC93C;--s:#C4871A;--k:#3D2600" href="#try"><span class="cap">Press some keys</span></a>
+      </div>
+    </div>
+    <button class="big" id="big1" type="button" aria-label="Press the big key"></button>
+  </section>
+
+  <section id="try" data-sec="try">
+    <div class="head">
+      <h2 data-calm>Go on, press&nbsp;one.</h2>
+      <p data-calm>One tap on your pad, one shortcut on your computer. All twelve of these work.</p>
+    </div>
+    <div class="desk">
+      <div class="mac" id="mac" aria-label="A pretend computer that reacts to the keys">
+        <div class="bar"><b id="front">Stickers</b><span class="grow"></span><span id="bars" aria-hidden="true"><s></s><s></s><s></s><s></s></span><i id="spk" data-i="volume"></i></div>
+        <div class="space">
+          <div class="win" id="music"><div class="title">Music</div><div class="song"><span class="disc"></span><div><b>Key of C</b><br><span id="songstate">Paused</span></div></div></div>
+          <div class="win front" id="editor"><div class="tabs" id="tabs"></div><div class="paper" id="paper"></div><div class="find" id="find"></div></div>
+          <div class="spot" id="spot"><i data-i="search"></i><span>Search this computer</span></div>
+          <div class="shot" id="shot"></div>
+          <div class="flash" id="flash"></div>
+        </div>
+        <div class="sent" id="sent" role="status"><span>Waiting for a key</span></div>
+      </div>
+      <div class="pad" id="keys"></div>
+    </div>
+  </section>
+
+  <section id="dial" data-sec="dial">
+    <div class="split">
+      <div class="dialbox">
+        <div id="knob" class="knob" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="45">
+          <svg id="ticks" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+          <div class="under"></div>
+          <div class="face"><div class="mark" id="mark"></div><div class="lab"><i id="knobicon" data-i="volume"></i><span id="knobname">Volume</span></div></div>
+        </div>
+        <div class="pills" role="radiogroup" aria-label="What the dial does">
+          <button type="button" role="radio" aria-checked="true" data-mode="Volume"><i data-i="volume"></i>Volume</button>
+          <button type="button" role="radio" aria-checked="false" data-mode="Scroll"><i data-i="scroll"></i>Scroll</button>
+          <button type="button" role="radio" aria-checked="false" data-mode="Zoom"><i data-i="zoom"></i>Zoom</button>
+        </div>
+      </div>
+      <div class="text">
+        <h2 data-calm>Give it a&nbsp;spin.</h2>
+        <p data-calm>Turn up the volume, roll through a page or zoom right in. Add dials for tracks and tabs, or make your own and choose what each direction does.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="track" data-sec="track">
+    <div class="split flip">
+      <div class="text">
+        <h2 data-calm>Flick it. It&nbsp;glides.</h2>
+        <p data-calm>The trackpad has momentum, pinch to zoom, and two and three-finger gestures. On iPhone you feel it roll under your finger like a ball.</p>
+      </div>
+      <div id="surface" class="surface" role="img" aria-label="A trackpad. Drag on it to move the pointer."><span>Drag here, then let go</span></div>
+    </div>
+    <svg id="cursor" viewBox="0 0 40 48" aria-hidden="true"><path d="M4 3v34l9-8 6 14 7-3-6-14h13z"/></svg>
+  </section>
+
+  <section id="feel" data-sec="feel">
+    <div class="head">
+      <h2 data-calm>Five ways to&nbsp;feel.</h2>
+      <p data-calm>Every key can have its own switch feel, played by your iPhone’s haptics. Here you’ll have to make do with the sound.</p>
+    </div>
+    <div class="feels" id="feels"></div>
+  </section>
+
+  <section id="duo" data-sec="duo">
+    <div class="head">
+      <h2 data-calm>Folds without a&nbsp;fuss.</h2>
+      <p data-calm>One thing at a time on iPhone, everything side by side on iPad. And on iPhone Duo, a layout for every way you bend it.</p>
+    </div>
+    <div class="stage" id="stage" data-pose="open">
+      <div class="dev land"><div class="half a"></div><div class="half b"></div></div>
+      <div class="dev port"><div class="half a"></div><div class="half b"></div></div>
+    </div>
+    <div class="pills" role="radiogroup" aria-label="How the phone is folded">
+      <button type="button" role="radio" aria-checked="true" data-pose="open">Open</button>
+      <button type="button" role="radio" aria-checked="false" data-pose="book">Like a book</button>
+      <button type="button" role="radio" aria-checked="false" data-pose="laptop">Like a laptop</button>
+    </div>
+  </section>
+
+  <section id="more" data-sec="more">
+    <h2 data-calm>Small keys, big&nbsp;ideas.</h2>
+    <dl data-calm>
+      <div><dt><i data-i="plus"></i>Any key in seconds</dt><dd>Send a shortcut, type text, open an app or website, or run several steps in a row.</dd></div>
+      <div><dt><i data-i="hold"></i>Two keys in one</dt><dd>Hold for a second action, or make a key repeat or stay down.</dd></div>
+      <div><dt><i data-i="pages"></i>Pages that follow you</dt><dd>Switch to Zoom on your computer, and your Zoom keys can be there already.</dd></div>
+      <div><dt><i data-i="scan"></i>Scan to type</dt><dd>Point the camera at a serial number or barcode, and type it on your computer.</dd></div>
+      <div><dt><i data-i="keyboard"></i>A whole keyboard</dt><dd>Type from the sofa, with Esc, Tab, arrows and modifier keys.</dd></div>
+      <div><dt><i data-i="share"></i>Made to share</dt><dd>Send your keys by AirDrop or Messages, and sync them through your own computer.</dd></div>
+    </dl>
+  </section>
+
+  <section id="private" data-sec="private">
+    <h2 data-calm>It never leaves the&nbsp;room.</h2>
+    <div id="digits" role="img" aria-label="A six digit pairing code"></div>
+    <div class="foot">
+      <p data-calm>To pair, both screens show the same six digits and you approve on both sides. After that, every key press goes straight to your computer over your own network, encrypted.</p>
+      <p class="strong" data-calm>No account. No cloud. No&nbsp;subscription.</p>
+      <button class="key wide-key" id="newcode" type="button" style="--t:#8B6CFF;--s:#4A2FB8;--k:#150C33"><span class="cap">New code</span></button>
+    </div>
+  </section>
+
+  <section id="get" data-sec="get">
+    <div class="copy">
+      <h2 data-calm>Take your&nbsp;cue.</h2>
+      <p class="lead" data-calm>Cuepad has two parts. First, put the free host on your computer:</p>
+      <div class="gets" id="gets" data-calm>
+        <a class="key" data-os="mac" href="https://github.com/scottti312/cuepad/releases/latest/download/Cuepad-Host-Mac.zip"><span class="cap"><b>Mac</b><small>macOS 14 or later</small></span></a>
+        <a class="key" data-os="win" href="https://github.com/scottti312/cuepad/releases/latest/download/Cuepad-Host-Windows.zip"><span class="cap"><b>Windows</b><small>10 or 11</small></span></a>
+        <a class="key" data-os="linux" href="https://github.com/scottti312/cuepad/releases/latest/download/Cuepad-Host-Linux-x64.tar.gz"><span class="cap"><b>Linux</b><small>X11 or Wayland, x64</small></span></a>
+      </div>
+      <p class="fine" data-calm>On an ARM PC? Get <a href="https://github.com/scottti312/cuepad/releases/latest/download/Cuepad-Host-Linux-arm64.tar.gz">Linux for arm64</a>. Your computer may warn you the first time, so <a href="https://github.com/scottti312/cuepad#1-put-the-host-on-your-computer">see how to open it</a>.</p>
+      <p data-calm>Then put the app on your iPhone or iPad. It isn’t in the App Store yet, so you build it yourself with a Mac and Xcode. <a href="https://github.com/scottti312/cuepad#2-put-the-app-on-your-iphone-or-ipad">Follow the steps</a>.</p>
+    </div>
+    <button class="big" id="big2" type="button" aria-label="Press the big key"></button>
+    <footer data-calm>
+      <span>Open source, MIT license</span>
+      <a href="https://github.com/scottti312/cuepad">GitHub</a>
+      <a href="https://github.com/scottti312/cuepad/blob/main/CHANGELOG.md">What’s new</a>
+    </footer>
+  </section>
+</main>
+<script src="/cuepad/sea.js"></script>
+<script src="/cuepad/main.js"></script>
+</body>
+</html>

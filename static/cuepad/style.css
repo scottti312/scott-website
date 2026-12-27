@@ -1,0 +1,248 @@
+/* The app's rules apply here too: solid keys, flat colour, no gradients. */
+@font-face { font-family: Anybody; src: url(fonts/anybody.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap }
+@font-face { font-family: Hanken; src: url(fonts/hanken-grotesk.woff2) format("woff2"); font-weight: 100 900; font-display: swap }
+
+:root {
+  --spring: linear(0, .35 8%, .86 18%, 1.12 28%, 1.16 34%, 1.08 46%, .98 60%, .985 72%, 1);
+  --edge: clamp(20px, 5.5vw, 96px);
+  --ink: #3D0B1A;
+  background: #FF4F79;
+}
+* { box-sizing: border-box; margin: 0 }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
+body { font: 500 clamp(17px, 1.3vw, 21px)/1.5 Hanken, system-ui, sans-serif; color: var(--ink); overflow-x: clip; -webkit-font-smoothing: antialiased }
+#sea { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; display: block }
+a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: .09em }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 5px; border-radius: 14px }
+i { display: inline-grid; place-items: center; font-style: normal }
+svg.icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; display: block }
+.skip { position: absolute; left: -999px }
+.skip:focus { left: 20px; top: 20px; z-index: 9; background: #fff; padding: 10px 16px; border-radius: 12px }
+
+h1, h2 { font-family: Anybody, system-ui, sans-serif; font-weight: 900; font-stretch: 100%; line-height: .92; letter-spacing: -.022em; text-wrap: balance; width: fit-content }
+h1 { font-size: min(clamp(58px, 9.4vw, 176px), 21vh); color: #fff; max-width: 5.6em }
+h2 { font-size: clamp(46px, 7vw, 124px) }
+p { max-width: 34em; text-wrap: pretty }
+
+header { position: absolute; inset: 0 0 auto; padding: 22px var(--edge); display: flex; align-items: center; justify-content: space-between; z-index: 3 }
+.brand { display: flex; align-items: center; gap: 12px; font: 850 22px Anybody, sans-serif; letter-spacing: -.02em; text-decoration: none }
+.brand svg { width: 42px; height: 42px; margin-left: -4px }
+nav { display: flex; align-items: center; gap: 28px; font-weight: 650 }
+nav a { text-decoration: none }
+nav a:hover { text-decoration: underline }
+#sound { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px }
+
+section { position: relative; min-height: 100vh; min-height: 100svh; padding: 20vh var(--edge); display: flex; flex-direction: column; justify-content: center }
+#top { padding-block: 110px 60px }
+.copy { display: grid; gap: clamp(22px, 3.4vh, 38px); justify-items: start; position: relative; z-index: 1; pointer-events: none }
+.copy > * { pointer-events: auto }
+.lead { font-size: clamp(18px, 1.55vw, 25px); max-width: 25em; line-height: 1.42 }
+.row { display: flex; flex-wrap: wrap; gap: 14px }
+.big { position: absolute; right: 13vw; top: 50%; translate: 0 -42%; width: min(25vw, 48vh); aspect-ratio: 1; border-radius: 30% }
+
+/* A solid key: a cap with a lit top edge on a deeper side. It sinks, lights up and dishes when pressed. */
+.key { --d: 10px; --r: 26px; display: block; text-decoration: none; color: var(--k); padding-bottom: var(--d); touch-action: manipulation; user-select: none; -webkit-user-select: none; border-radius: var(--r) }
+.cap { position: relative; display: block; height: 100%; border-radius: var(--r); corner-shape: squircle; background: var(--t); isolation: isolate;
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--t), #fff 45%), 0 var(--d) 0 var(--s); transition: translate .42s var(--spring), box-shadow .42s var(--spring), background .25s }
+.cap::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; corner-shape: squircle; background: color-mix(in srgb, var(--t), #fff 30%); opacity: 0; transition: inset .3s, opacity .3s }
+.key:is(:active, .down) .cap { translate: 0 calc(var(--d) - 2px); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--t), #fff 45%), 0 2px 0 var(--s); transition-duration: .05s }
+.key:is(:active, .down) .cap::before { inset: 9px; opacity: 1; transition-duration: .05s }
+@supports (corner-shape: squircle) { .key { --r: 40px } }
+.wide-key { --d: 8px; --r: 20px; font-weight: 750; font-size: 1.08em }
+.wide-key .cap { padding: .8em 1.5em .85em }
+@supports (corner-shape: squircle) { .wide-key { --r: 30px } }
+
+.head p { max-width: 40em }
+.wave { width: 100%; height: auto; margin-bottom: auto; stroke: currentColor; stroke-width: 7; stroke-linecap: round }
+.head { display: grid; gap: 20px; margin-bottom: clamp(36px, 6vh, 64px) }
+
+/* Try it */
+#try, #more { --ink: #101C38; color: var(--ink) }
+.desk { display: grid; grid-template-columns: 1.08fr 1fr; gap: clamp(20px, 3vw, 48px); align-items: stretch }
+.pad { background: #131A29; border-radius: 44px; padding: clamp(12px, 1.4vw, 22px); display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(8px, .9vw, 14px); box-shadow: 0 0 0 7px #000, 0 20px 0 7px #A9BCE2 }
+.pad .key { aspect-ratio: .86 }
+.pad .cap { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 15% 13% 12%; text-align: left; font-weight: 720; font-size: clamp(11px, 1.06vw, 17px); line-height: 1.1 }
+.pad svg.icon { width: clamp(24px, 2.6vw, 42px); height: auto; stroke-width: 2.8 }
+.badge { position: absolute; top: 12%; right: 12%; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--k); color: var(--t); scale: 0; transition: scale .35s var(--spring) }
+.pad .badge svg.icon { width: 1em }
+.key.muted .badge { scale: 1 }
+
+.mac { background: #3D8BFF; border-radius: 26px; box-shadow: 0 0 0 9px #101C38, 0 20px 0 9px #A9BCE2; display: flex; flex-direction: column; overflow: hidden; min-height: 420px; position: relative; font-size: 15px }
+.bar { background: #fff; display: flex; align-items: center; gap: 12px; padding: 7px 16px }
+.grow { flex: 1 }
+#bars { display: flex; gap: 3px; height: 14px; align-items: end }
+#bars s { width: 4px; height: 100%; border-radius: 2px; background: #F0568F; scale: 1 .25; transform-origin: bottom }
+.playing #bars s { animation: eq .5s infinite alternate ease-in-out }
+#bars s:nth-child(2) { animation-duration: .37s !important } #bars s:nth-child(3) { animation-duration: .61s !important } #bars s:nth-child(4) { animation-duration: .43s !important }
+@keyframes eq { to { scale: 1 1 } }
+.space { position: relative; flex: 1 }
+.win { position: absolute; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 0 #1C5FC4; transition: translate .4s var(--spring), scale .4s var(--spring) }
+.win.front { z-index: 2 }
+.win:not(.front) { scale: .95 }
+#editor { inset: 7% 8% 14% 6% }
+#editor:not(.front) { translate: -1.5% 3% }
+#music { right: 4%; bottom: 7%; width: 62% }
+#music.front { translate: -5% -28% }
+.title { padding: 9px 14px; font-weight: 700; background: #FFE1EC }
+.song { display: flex; gap: 14px; align-items: center; padding: 16px }
+.disc { width: 54px; height: 54px; border-radius: 50%; background: #F083BB; border: 14px solid #101C38; position: relative }
+.disc::after { content: ""; position: absolute; width: 5px; height: 12px; background: #fff; top: -12px; left: 11px; border-radius: 3px }
+.playing .disc { animation: spin 1.8s linear infinite }
+@keyframes spin { to { rotate: 1turn } }
+.tabs { display: flex; gap: 5px; padding: 8px 8px 0; background: #DDE7FB; height: 42px }
+.tabs span { flex: 0 1 130px; min-width: 0; padding: 7px 12px; border-radius: 10px 10px 0 0; font-weight: 650; white-space: nowrap; overflow: hidden; animation: pop .35s var(--spring) }
+.tabs .on { background: #fff }
+.paper { position: absolute; inset: 42px 0 0 }
+.stick { position: absolute; width: 19%; aspect-ratio: 1; border-radius: 28%; translate: -50% -50%; display: grid; place-items: center; animation: pop .45s var(--spring) }
+.stick svg { width: 58%; height: auto }
+.stick.sel { outline: 3px solid #3D8BFF; outline-offset: 4px }
+.stick.hit { animation: hop .5s var(--spring) }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; color: #56648A }
+@keyframes pop { from { scale: .3 } }
+@keyframes hop { 40% { scale: 1.25 } }
+.find { position: absolute; right: 12px; top: 52px; background: #101C38; color: #fff; padding: 7px 14px; border-radius: 10px; font-weight: 650; scale: 0; transform-origin: top right; transition: scale .3s var(--spring) }
+.find.on, .spot.on { scale: 1 }
+.spot { position: absolute; z-index: 4; left: 14%; right: 14%; top: 30%; background: #101C38; color: #fff; font-size: 19px; font-weight: 600; border-radius: 18px; padding: 16px 20px; display: flex; gap: 12px; align-items: center; scale: 0; transition: scale .35s var(--spring) }
+.flash { position: absolute; inset: 0; z-index: 6; background: #fff; opacity: 0; pointer-events: none }
+.flash.on { animation: flash .45s }
+@keyframes flash { from { opacity: 1 } }
+.shot { position: absolute; z-index: 5; left: 14px; bottom: 14px; width: 24%; aspect-ratio: 1.5; border-radius: 10px; border: 5px solid #fff; background: #3D8BFF; display: none; box-shadow: 0 5px 0 #1C5FC4 }
+.shot.on { display: block; animation: pop .45s var(--spring) }
+.shot::before { content: ""; position: absolute; inset: 16% 18% 24% 14%; background: #fff; border-radius: 5px }
+.sent { background: #101C38; color: #fff; padding: 11px 18px; font-weight: 650; min-height: 50px; display: flex; align-items: center; gap: 10px }
+kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; border-radius: 7px; padding: 3px 9px; box-shadow: 0 3px 0 #8FA3CF; animation: pop .3s var(--spring) }
+
+/* Dial */
+#dial { --ink: #3A2500; color: var(--ink) }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(36px, 6vw, 110px); align-items: center }
+.text { display: grid; gap: 24px }
+.dialbox { display: grid; justify-items: center; gap: 36px }
+.knob { position: relative; width: min(100%, 460px, 58vh); aspect-ratio: 1; touch-action: none; cursor: grab; border-radius: 50%; user-select: none; -webkit-user-select: none; background: #F9C64E }
+.knob:active { cursor: grabbing }
+.knob:focus-visible { border-radius: 50% }
+.knob > svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.knob line { stroke: #B27A08; stroke-width: 3.4; stroke-linecap: round }
+.knob line.on { stroke: #A81C5C }
+.under, .face { position: absolute; inset: 16%; border-radius: 50% }
+.under { background: #A83A74; translate: 0 18px }
+.face { background: #F083BB; box-shadow: inset 0 4px 0 #FBC9E2; transition: translate .4s var(--spring), background .2s; color: #3B0E26 }
+.knob.down .face { translate: 0 10px; background: #F7A3CE; transition-duration: .06s }
+.mark { position: absolute; inset: 0 }
+.mark::after { content: ""; position: absolute; left: 50%; top: 7%; width: 11px; height: 32px; margin-left: -5.5px; border-radius: 6px; background: currentColor }
+.lab { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; font-weight: 750; font-size: 21px; pointer-events: none }
+.lab svg.icon { width: 60px; height: 60px }
+.pills { display: flex; gap: 4px; padding: 6px; border-radius: 99px; background: #fff; width: fit-content; max-width: 100% }
+.pills button { display: flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 99px; font-weight: 700; font-size: 16px; white-space: nowrap; transition: background .2s }
+.pills [aria-checked=true] { background: var(--on, #F083BB) }
+
+/* Trackpad */
+#track { --ink: #04323D; color: var(--ink) }
+.surface { aspect-ratio: 1.25; border-radius: 48px; corner-shape: squircle; background: #E6F9FD; box-shadow: inset 0 4px 0 #fff, 0 16px 0 #1787A0; touch-action: none; cursor: grab; display: grid; place-items: end center; padding: 28px; font-weight: 650; user-select: none; -webkit-user-select: none; position: relative; overflow: hidden }
+.surface:active { cursor: grabbing }
+.surface span { transition: opacity .3s }
+.surface.used span { opacity: 0 }
+.surface::before { content: ""; position: absolute; width: 110px; aspect-ratio: 1; border-radius: 50%; background: #9FE4F2; left: var(--x, 50%); top: var(--y, 50%); translate: -50% -50%; scale: 0; transition: scale .25s var(--spring) }
+.surface:not(.used)::before { scale: .75 }
+.surface.down::before { scale: 1 }
+#cursor { position: fixed; left: 0; top: 0; width: 54px; z-index: 2; pointer-events: none; fill: #fff; stroke: #04323D; stroke-width: 3.4; stroke-linejoin: round; opacity: 0; transition: opacity .3s }
+#cursor.on { opacity: 1 }
+
+/* Feel */
+#feel { --ink: #1A1038; color: var(--ink) }
+.feels { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(12px, 1.6vw, 26px) }
+.feels .key { --d: 18px; aspect-ratio: .8 }
+.feels .cap { display: flex; flex-direction: column; justify-content: flex-end; padding: 12%; text-align: left; gap: 8px; font-size: clamp(14px, 1.15vw, 18px); line-height: 1.3 }
+.feels b { font: 900 clamp(24px, 2.35vw, 40px)/1 Anybody, sans-serif; letter-spacing: -.03em }
+
+/* Duo */
+#duo { --ink: #06301F; color: var(--ink); align-items: center; overflow-x: clip }
+#duo { padding-block: 13vh }
+#duo .head { margin-bottom: 30px; justify-items: center; text-align: center }
+#duo .pills { --on: #4CCB9A; margin-top: 40px }
+.stage { width: min(860px, 100%, 78vh); aspect-ratio: 1001/704; perspective: 1500px; display: grid; place-items: center }
+.dev { grid-area: 1/1; display: flex; transform-style: preserve-3d; transition: rotate .8s cubic-bezier(.3, 1.2, .4, 1), transform .8s cubic-bezier(.3, 1.2, .4, 1), opacity .25s }
+.half { background-color: #0F1626; transition: transform .8s cubic-bezier(.3, 1.2, .4, 1), background-image .4s; border: 9px solid #000; background-origin: content-box; background-clip: border-box; background-repeat: no-repeat; backface-visibility: hidden }
+.land { width: 100%; height: 100% }
+.land .half { width: 50%; background-image: url(duo-open.webp); background-size: 200% 100% }
+.land .a { border-right: 0; border-radius: 50px 0 0 50px; transform-origin: 100% 50%; background-position: 0 0 }
+.land .b { border-left: 0; border-radius: 0 50px 50px 0; transform-origin: 0 50%; background-position: 100% 0 }
+.port { flex-direction: column; height: 100%; aspect-ratio: 704/1001 }
+.port .half { height: 50%; background-image: url(duo-laptop.webp); background-size: 100% 200% }
+.port .a { border-bottom: 0; border-radius: 36px 36px 0 0; transform-origin: 50% 100%; background-position: 0 0 }
+.port .b { border-top: 0; border-radius: 0 0 36px 36px; transform-origin: 50% 0; background-position: 0 100% }
+[data-pose=book] .land .half { background-image: url(duo-book.webp) }
+[data-pose=book] .land .a { transform: rotateY(34deg) }
+[data-pose=book] .land .b { transform: rotateY(-34deg) }
+[data-pose=laptop] .land { opacity: 0; transform: rotate(90deg) scale(.7) }
+.stage:not([data-pose=laptop]) .port { opacity: 0; transform: rotate(-90deg) }
+[data-pose=laptop] .port { transform: translateY(5%) rotateX(-12deg) scale(1.16) }
+[data-pose=laptop] .port .a { transform: rotateX(-12deg) }
+[data-pose=laptop] .port .b { transform: rotateX(74deg) }
+
+/* More */
+#more { --ink: #3D0B1A }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: clamp(30px, 5vh, 56px) clamp(40px, 7vw, 120px); margin-top: clamp(44px, 8vh, 90px); max-width: 1240px }
+dt { font: 850 clamp(23px, 2.1vw, 34px)/1.1 Anybody, sans-serif; letter-spacing: -.025em; display: flex; align-items: center; gap: 16px; margin-bottom: 8px }
+dt i { width: 46px; height: 42px; flex: none; border-radius: 14px; background: #FF4F79; color: #fff; box-shadow: inset 0 2px 0 #FF9DB4, 0 5px 0 #C22650; font-size: 19px }
+dd { padding-left: 62px; max-width: 30em }
+
+/* Private */
+#private { --ink: #F5F5F7; color: var(--ink); align-items: center; text-align: center; gap: 0 }
+#digits { width: 100%; height: clamp(270px, 38vh, 460px) }
+#digits { display: grid; place-items: center; font: 900 clamp(64px, 14vw, 220px)/1 Anybody, sans-serif }
+#private { padding-block: 14vh }
+#more, #private { transition: color .25s }
+.dark #more { color: #F5F5F7 }
+body:not(.dark) #private { color: #3D0B1A }
+.foot { display: grid; gap: 22px; justify-items: center }
+.strong { font: 850 clamp(22px, 2.3vw, 36px)/1.15 Anybody, sans-serif; letter-spacing: -.02em }
+.foot .key { margin-top: 10px }
+
+/* Get */
+#get h2 { font-size: min(clamp(58px, 9.4vw, 176px), 21vh); color: #fff }
+#get .copy { max-width: 760px }
+#get { padding-bottom: 150px }
+#get p:last-child { max-width: 32em }
+.gets { display: flex; flex-wrap: wrap; gap: 14px }
+.gets .key { --t: #fff; --s: #FFB3C6; --k: #4A0F20; min-width: 190px }
+.gets .key.mine { --t: #FFC93C; --s: #C4871A; --k: #3D2600; order: -1 }
+.gets .cap { padding: 18px 24px 20px }
+.gets b { display: block; font: 900 30px/1.1 Anybody, sans-serif; letter-spacing: -.03em }
+.gets small { font-size: 15px; font-weight: 600 }
+.fine { font-size: .92em }
+footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; flex-wrap: wrap; gap: 8px 26px; font-weight: 650; font-size: 16px }
+
+@media (max-width: 900px) {
+  .wide { display: none }
+  section { padding-block: 16vh }
+  #top { justify-content: flex-start; padding-top: 112px }
+  .big { right: auto; left: 50%; top: auto; bottom: 5svh; translate: -50% 0; width: min(46vw, 24svh) }
+  .desk, .split { grid-template-columns: 1fr }
+  .desk { gap: 46px }
+  .mac { min-height: 0; height: 330px }
+  .pad { border-radius: 34px }
+  .pad .cap { font-size: clamp(11px, 2.9vw, 17px) }
+  .pad .key { --d: 7px; --r: 20px }
+  .pad svg.icon { width: clamp(24px, 7vw, 44px) }
+  .split .text { order: -1 }
+  .feels { grid-template-columns: 1fr 1fr }
+  .feels .key { aspect-ratio: .95 }
+  .wave { flex: none; width: 66%; margin-left: -4% }
+  .feels .key:last-child .wave { width: 32%; margin-left: -2% }
+  .feels .key:last-child .cap { padding: 6% 6.5% }
+  .feels .key:last-child { grid-column: span 2; aspect-ratio: 2 }
+  .half { border-width: 5px }
+  .land .a { border-radius: 24px 0 0 24px } .land .b { border-radius: 0 24px 24px 0 }
+  .port .a { border-radius: 18px 18px 0 0 } .port .b { border-radius: 0 0 18px 18px }
+  [data-pose=laptop] .port { transform: rotateX(-14deg) scale(1.2) }
+  .pills button { padding: 11px 15px; font-size: 15px }
+  dd { padding-left: 0 }
+  #digits { height: 420px }
+  #get { padding-bottom: 54svh }
+  #get .big { bottom: 15svh }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  *, ::before, ::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important }
+}
