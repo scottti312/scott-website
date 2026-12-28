@@ -151,14 +151,14 @@ bigs.forEach((big, i) => {
 /// The field only needs drawing again if the pointer is on it, or just left.
 const nudge = () => { pointer.moved = true; Sea.ask() }
 addEventListener('pointermove', e => {
-  const was = pointer.on, over = e.target.closest?.('.key, .big, .knob, .surface, .mac, .pad, .stage, .pills')
+  const was = pointer.on, over = e.target.closest?.('.key, .big, .dialbox, .surface, .mac, .pad, .stage, .pills')
   pointer.on = e.pointerType === 'mouse' && !over
   pointer.x = e.clientX; pointer.y = e.clientY
   if (was || pointer.on) nudge()
 })
 document.documentElement.addEventListener('pointerleave', () => { pointer.on = false; nudge() })
 addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'mouse' || e.button || e.target.closest('a, button, .knob, .surface, .mac, .pad, .stage, h1, h2, p, dl')) return
+  if (e.pointerType !== 'mouse' || e.button || e.target.closest('a, button, .dialbox, .surface, .mac, .pad, .stage, h1, h2, p, dl')) return
   pointer.down = true
   nudge()
   Sound.play('thock')
@@ -207,66 +207,104 @@ function radios(group, change) {
 }
 
 // MARK: Dial
-/// Makes a knob turn: by dragging round it, a flick that keeps spinning, or the arrow keys. `turned` gets each change in radians.
-function dial(knob, turned) {
-  const ticks = [], mark = knob.querySelector('.mark')
-  let angle = 0, spin = 0, held = false, last = 0
-  for (let i = 0; i < 60; i++) {
-    const a = (i / 60) * Math.PI * 2 - Math.PI / 2, line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
-    for (const [k, v] of Object.entries({ x1: Math.cos(a) * 168, y1: Math.sin(a) * 168, x2: Math.cos(a) * 186, y2: Math.sin(a) * 186 })) line.setAttribute(k, v)
+/// Like the app's: 72 ticks, 5 degrees apart. Volume and zoom go from one stop to the other over 300 degrees, with the ticks lit up
+/// to the pointer. Scrolling goes round for ever, with only the ticks near the pointer lit.
+{
+  const section = $('dial'), knob = $('knob'), mark = knob.querySelector('.mark'), group = section.querySelector('.pills')
+  const REACH = 150, ticks = []
+  const modes = {
+    Volume: { get: () => state.volume, set: v => { state.volume = v }, says: () => Math.round(state.volume * 100) + '%' },
+    Scroll: {},
+    Zoom: { get: () => (state.zoom - 0.6) / 1.4, set: v => { state.zoom = 0.6 + v * 1.4 }, says: () => Math.round(state.zoom * 100) + '%' },
+  }
+  let name = 'Volume', mode = modes.Volume, angle = 0, spin = 0, held = false, last = 0, used = false
+  for (let i = 0; i < 72; i++) {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    for (const [k, v] of Object.entries({ y1: -174, y2: -192, transform: `rotate(${i * 5})` })) line.setAttribute(k, v)
     knob.querySelector('svg').append(line); ticks.push(line)
   }
-  const turn = by => { angle += by; mark.style.rotate = angle + 'rad'; turned(by); Sea.wake() }
-  const at = e => { const r = knob.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) }
-  knob.onpointerdown = e => { knob.setPointerCapture(e.pointerId); held = true; spin = 0; last = at(e); knob.classList.add('down') }
+  const around = a => ((a + 180) % 360 + 360) % 360 - 180
+  function show() {
+    mark.style.rotate = angle + 'deg'
+    ticks.forEach((line, i) => {
+      const place = around(i * 5)
+      const o = mode.get ? Math.abs(place) > REACH ? 0 : place <= angle + 0.5 && angle > 0.5 - REACH ? 1 : 0.2
+        : 0.2 + 0.8 * Math.max(0, 1 - Math.abs(around(place - angle)) / 40)
+      line.style.setProperty('--o', o.toFixed(2))
+    })
+    const says = mode.says?.() ?? '', n = Math.round((mode.get ? mode.get() : (around(angle) + 180) / 360) * 100)
+    $('knobvalue').textContent = says
+    knob.setAttribute('aria-label', name)
+    knob.setAttribute('aria-valuenow', n)
+    knob.setAttribute('aria-valuetext', says || name)
+    Sea.wake()
+  }
+  /// Turns it by so many degrees.
+  function turn(by) {
+    used = true
+    mark.classList.remove('glide')
+    if (mode.get) {
+      const to = clamp(angle + by, -REACH, REACH)
+      if (to !== angle + by) spin = 0
+      angle = to
+      mode.set((angle / REACH + 1) / 2)
+    } else { angle += by; state.scroll += by * Math.PI / 90 }
+    show()
+  }
+  const point = () => { if (mode.get) angle = (mode.get() * 2 - 1) * REACH }
+  const at = e => { const r = knob.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI }
+  knob.onpointerdown = e => { if (e.button) return; knob.setPointerCapture(e.pointerId); held = used = true; spin = 0; last = at(e); knob.classList.add('down') }
   knob.onpointermove = e => {
     if (!held) return
-    const now = at(e), by = Math.atan2(Math.sin(now - last), Math.cos(now - last))
+    const now = at(e), by = around(now - last)
     last = now
     spin = spin * 0.6 + by * 0.4
     turn(by)
   }
-  knob.onpointerup = knob.onpointercancel = () => { held = false; knob.classList.remove('down') }
+  knob.onpointerup = knob.onpointercancel = () => { held = false; knob.classList.remove('down'); Sea.wake() }
   knob.onkeydown = e => {
     const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]
-    if (by) { e.preventDefault(); turn(by * 0.3) }
+    if (by) { e.preventDefault(); spin = 0; turn(by * 15) }
   }
   // Holding still before letting go stops the spin.
   Sea.before.push(dt => {
     // `spin` is for a 60th of a second, whatever the screen's own pace.
     const frames = dt * 60
     spin *= (held ? 0.8 : 0.95) ** frames
-    if (!held && Math.abs(spin) > 0.002) turn(spin * frames)
+    if (!held && Math.abs(spin) > 0.12) turn(spin * frames)
   })
-  return {
-    stop() { spin = 0 },
-    point(to) { angle = to; mark.style.rotate = to + 'rad' },
-    show(level, name) {
-      const n = Math.round(level * 100)
-      ticks.forEach((l, i) => l.classList.toggle('on', i / 60 < level))
-      knob.setAttribute('aria-label', name)
-      knob.setAttribute('aria-valuenow', n)
-      knob.setAttribute('aria-valuetext', n + '%')
-      Sea.wake()
-    },
-  }
-}
-{
-  let mode = 'Volume'
-  const level = () => mode === 'Volume' ? state.volume : mode === 'Zoom' ? (state.zoom - 0.6) / 1.4 : ((state.scroll / (Math.PI * 4)) % 1 + 1) % 1
-  const knob = dial($('knob'), by => {
-    if (mode === 'Volume') state.volume = clamp(state.volume + by / (Math.PI * 2), 0, 1)
-    else if (mode === 'Zoom') state.zoom = clamp(state.zoom + by * 0.22, 0.6, 2)
-    else state.scroll += by * 2
-    knob.show(level(), mode)
+
+  const blob = document.createElement('span')
+  blob.className = 'blob'
+  group.prepend(blob)
+  const settle = () => { const on = group.querySelector('[aria-checked=true]'); blob.style.left = on.offsetLeft + 'px'; blob.style.width = on.offsetWidth + 'px' }
+  new ResizeObserver(settle).observe(group)
+  radios(group, el => {
+    used = true
+    name = section.dataset.mode = state.mode = el.dataset.mode; mode = modes[name]; spin = 0
+    setIcon($('knobicon'), name.toLowerCase()); $('knobname').textContent = name
+    // The short way round, from wherever scrolling left it.
+    angle = around(angle); mark.classList.remove('glide'); mark.style.rotate = angle + 'deg'; mark.offsetWidth
+    mark.classList.add('glide')
+    point(); settle(); show()
   })
-  radios(document.querySelector('.dialbox .pills'), el => {
-    mode = el.dataset.mode; knob.stop()
-    setIcon($('knobicon'), mode.toLowerCase()); $('knobname').textContent = mode
-    knob.show(level(), mode)
-  })
-  knob.point(state.volume * Math.PI * 2)
-  knob.show(level(), mode)
+  point(); show()
+
+  // The first time it is seen, it turns itself up.
+  new IntersectionObserver((entries, watch) => {
+    if (!entries[0].isIntersecting) return
+    watch.disconnect()
+    if (used || still.matches) return
+    const start = performance.now(), to = state.volume
+    Sea.before.push(function rise() {
+      if (used) return
+      const t = clamp((performance.now() - start) / 1100, 0, 1)
+      state.volume = to * (1 - (1 - t) ** 3)
+      if (t === 1) used = true
+      point(); show()
+    })
+    Sea.wake()
+  }, { threshold: 0.5 }).observe(knob)
 }
 
 // MARK: Trackpad

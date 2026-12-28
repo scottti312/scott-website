@@ -20,7 +20,7 @@ const Sea = (() => {
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 
   /// What the rest of the page can change.
-  const state = { volume: 0.45, scroll: 0, zoom: 1, ball: null, code: '482913', fold: 0, foldAcross: true, music: 0 }
+  const state = { volume: 0.45, scroll: 0, mode: 'Volume', zoom: 1, ball: null, code: '482913', fold: 0, foldAcross: true, music: 0 }
 
   /// How far a canvas reaches past the screen, above and below.
   const MARGIN = 300
@@ -39,7 +39,13 @@ const Sea = (() => {
   const iso = { yaw: Math.PI / 4, pitch: 0.66, cells: 24 }
   const lights = ['#FF5C6C', '#FB7A3C', '#FBBF24', '#34D399', '#22D3EE', '#8B6CFF'].map(rgb)
   const lightSides = ['#8E1F2C', '#8A3710', '#8F5F00', '#0E6B49', '#0A6B7D', '#3B2494'].map(rgb)
-  const pinkTop = rgb('#FF86A3'), pinkSide = rgb('#C42F56')
+  /// The dial section's colours for each thing the dial does, and how far each is on, from 0 to 1.
+  const dials = {
+    Volume: { on: 1, bg: rgb('#F083BB'), side: rgb('#B5437F'), crest: rgb('#FFC4E0') },
+    Scroll: { on: 0, bg: rgb('#45C9E3'), side: rgb('#1787A0'), crest: rgb('#B5F0FA') },
+    Zoom: { on: 0, bg: rgb('#4CCB9A'), side: rgb('#178A5F'), crest: rgb('#B9F2DA') },
+  }
+  const crest = [...dials.Volume.crest]
 
   const kinds = {
     hero: { bg: '#FF4F79', top: '#FF4F79', side: '#C22650', cam: iso, moves: true,
@@ -49,13 +55,29 @@ const Sea = (() => {
         out.h = 0.45 + 0.3 * Math.sin(x * 0.4 + z * 0.25)
         if (state.music) out.h += state.music * 1.3 * Math.abs(Math.sin(x * 1.7 + time * 3.1) * Math.sin(x * 0.6 - time * 4.3))
       } },
-    dial: { bg: '#F9C64E', top: '#F9C64E', side: '#C08713', cam: { yaw: -0.5, pitch: 0.72, cells: 26 },
-      shape(x, z, sx, sy) {
-        // Rings of sound around the dial.
-        const d = Math.sqrt((x - centre.x) ** 2 + (z - centre.z) ** 2), wave = 0.5 + 0.5 * Math.sin(d * 0.85 - state.scroll)
-        out.h = 0.12 + state.volume * 3.4 * wave * wave * smooth(24, 5, d)
-        const p = smooth(0.35, 0.8, wave) * smooth(0.04, 0.4, state.volume)
-        if (p > 0) { out.top = pinkTop; out.side = pinkSide; out.mix = p }
+    dial: { bg: '#F083BB', top: '#F083BB', side: '#B5437F', cam: { yaw: -0.5, pitch: 0.72, cells: 26 },
+      shape(x, z) {
+        // Each thing the dial does has its own field, and changing it blends from one to the other.
+        const dx = x - centre.x, dz = z - centre.z, d = Math.sqrt(dx * dx + dz * dz), { Volume, Scroll, Zoom } = dials
+        let h = 0, p = 0
+        if (Volume.on) {
+          // Rings of sound.
+          const wave = 0.5 + 0.5 * Math.sin(d * 0.85), loud = state.volume
+          h += Volume.on * (0.14 + loud * 2.6 * wave * wave * smooth(26, 5, d))
+          p += Volume.on * smooth(0.3, 0.95, wave) * smooth(0.02, 0.4, loud)
+        }
+        if (Scroll.on) {
+          // Rows that roll up the screen, like a page.
+          const wave = 0.5 + 0.5 * Math.sin((dx * cam.sin + dz * cam.cos) * 0.62 + state.scroll)
+          h += Scroll.on * (0.16 + 1.3 * wave * wave); p += Scroll.on * smooth(0.3, 0.95, wave)
+        }
+        if (Zoom.on) {
+          // A little city to look closer at.
+          const r = R[out.i]
+          h += Zoom.on * (0.25 + 1.9 * r * r * r); p += Zoom.on * smooth(0.45, 0.95, r)
+        }
+        out.h = h
+        if (p > 0) { out.top = crest; out.side = kinds.dial.sideC; out.mix = p }
       } },
     track: { bg: '#45C9E3', top: '#45C9E3', side: '#1787A0', cam: { yaw: 0.6, pitch: 0.78, cells: 28 },
       shape(x, z) {
@@ -86,6 +108,26 @@ const Sea = (() => {
       shape(x, z) { out.h = swell(x, z, time) } },
   }
   for (const k of Object.values(kinds)) for (const c of ['bg', 'top', 'side']) k[c + 'C'] = rgb(k[c])
+
+  /// Moves the dial section towards the colours of what the dial does now.
+  function tintDial(dt) {
+    if (dials[state.mode].on === 1) return
+    const step = still.matches ? 1 : 1 - Math.exp(-dt * 9)
+    let sum = 0
+    for (const [name, d] of Object.entries(dials)) {
+      d.on = mix(d.on, name === state.mode ? 1 : 0, step)
+      if (d.on < 0.004) d.on = 0
+      sum += d.on
+    }
+    for (const d of Object.values(dials)) d.on /= sum
+    const { bgC, topC, sideC } = kinds.dial
+    for (let c = 0; c < 3; c++) {
+      bgC[c] = sideC[c] = crest[c] = 0
+      for (const d of Object.values(dials)) { bgC[c] += d.bg[c] * d.on; sideC[c] += d.side[c] * d.on; crest[c] += d.crest[c] * d.on }
+      topC[c] = bgC[c]
+    }
+    awake = Math.max(awake, 30)
+  }
 
   // MARK: Code, in keys
   const glyphs = { 0: '75557', 1: '26227', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 7: '71122', 8: '75757', 9: '75717' }
@@ -350,6 +392,7 @@ const Sea = (() => {
     const since = Math.min((now - stepped) / 1000, 0.034)
     stepped = now
     before.forEach(f => f(since))
+    tintDial(since)
     // 60 frames a second or a little more is plenty, however fast the screen. The slow swell alone looks the same at 30.
     const lively = awake > 0 || scrollY !== lastY || ripples.length > 0 || pointer.moved
     if (now - last < (lively ? 10.5 : 30)) return ask()

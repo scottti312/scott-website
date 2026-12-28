@@ -190,28 +190,40 @@ mark { background: #FFE29A; color: inherit; border-radius: .25em } mark.on { bac
 #combo { display: flex; gap: 5px; flex: none }
 kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; border-radius: 7px; padding: 3px 9px; box-shadow: 0 3px 0 #8FA3CF; animation: pop .3s var(--spring); white-space: nowrap }
 
-/* Dial */
-#dial { --ink: #3A2500; color: var(--ink) }
+/* Dial: a solid panel. The knob, its ticks and the field behind (sea.js) take the colour of what it does. */
+#dial { --t: #F083BB; --s: #A83A74; --lit: #FBC9E2; --line: #C22F7C; --plate: #FFF0F7; --ink: #3B0E26; color: var(--ink) }
+#dial[data-mode=Scroll] { --t: #45C9E3; --s: #1787A0; --lit: #B5EBF5; --line: #0E8AA6; --plate: #E9FAFD; --ink: #04323D }
+#dial[data-mode=Zoom] { --t: #4CCB9A; --s: #178A5F; --lit: #B4ECD5; --line: #12875B; --plate: #E9FAF3; --ink: #06301F }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(36px, 6vw, 110px); align-items: center }
 .text { display: grid; gap: 24px }
-.dialbox { display: grid; justify-items: center; gap: 36px }
-.knob { position: relative; width: min(100%, 460px, 58vh); aspect-ratio: 1; touch-action: none; cursor: grab; border-radius: 50%; user-select: none; -webkit-user-select: none; background: #F9C64E }
+.dialbox { --pad: clamp(18px, 2.4vw, 34px); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(16px, 2.6vh, 28px); width: min(100%, 540px, 66vh); margin-inline: auto; padding: var(--pad); border-radius: 60px; corner-shape: squircle; background: var(--plate); box-shadow: inset 0 4px 0 #fff, 0 16px 0 var(--s); transition: background .35s, box-shadow .35s }
+@supports (corner-shape: squircle) { .dialbox { border-radius: 92px } }
+.knob { position: relative; width: 100%; aspect-ratio: 1; touch-action: none; cursor: grab; border-radius: 50%; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
 .knob:active { cursor: grabbing }
 .knob:focus-visible { border-radius: 50% }
 .knob > svg { position: absolute; inset: 0; width: 100%; height: 100% }
-.knob line { stroke: #B27A08; stroke-width: 3.4; stroke-linecap: round }
-.knob line.on { stroke: #A81C5C }
-.under, .face { position: absolute; inset: 16%; border-radius: 50% }
-.under { background: #A83A74; translate: 0 18px }
-.face { background: #F083BB; box-shadow: inset 0 4px 0 #FBC9E2; transition: translate .4s var(--spring), background .2s; color: #3B0E26 }
-.knob.down .face { translate: 0 10px; background: #F7A3CE; transition-duration: .06s }
-.mark { position: absolute; inset: 0 }
-.mark::after { content: ""; position: absolute; left: 50%; top: 7%; width: 11px; height: 32px; margin-left: -5.5px; border-radius: 6px; background: currentColor }
-.lab { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; font-weight: 750; font-size: 21px; pointer-events: none }
+.knob line { stroke: var(--line); stroke-width: 5; stroke-linecap: round; opacity: var(--o, .2); transition: opacity .16s, stroke .35s }
+.under, .face { position: absolute; inset: 15%; border-radius: 50% }
+.under { background: var(--s); translate: 0 6.5%; transition: background .35s }
+.face { background: var(--t); box-shadow: inset 0 4px 0 var(--lit); transition: translate .4s var(--spring), background .35s, box-shadow .35s }
+/* Under a finger it sinks, lights up and shows a dish. */
+.face::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--t), #fff 28%); opacity: 0; transition: inset .3s, opacity .3s }
+.knob.down .face { translate: 0 4.5%; transition-duration: .06s, .35s, .35s }
+.knob.down .face::before { inset: 5%; opacity: 1; transition-duration: .06s }
+.mark { position: absolute; inset: 0 } .mark.glide { transition: rotate .5s cubic-bezier(.3, 1.2, .5, 1) }
+.mark::after { content: ""; position: absolute; left: 50%; top: 8%; width: 3.4%; height: 11%; translate: -50% 0; border-radius: 99px; background: var(--ink) }
+.lab { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 3px; font-weight: 750; font-size: 21px; line-height: 1.2; pointer-events: none }
 .lab svg.icon { width: 60px; height: 60px }
+.lab b { font-weight: 650; font-size: .82em; opacity: .75; font-variant-numeric: tabular-nums } .lab b:empty { display: none }
 .pills { display: flex; gap: 4px; padding: 6px; border-radius: 99px; background: #fff; width: fit-content; max-width: 100% }
 .pills button { display: flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 99px; font-weight: 700; font-size: 16px; white-space: nowrap; transition: background .2s }
 .pills [aria-checked=true] { background: var(--on, #F083BB) }
+/* One pill slides between the dial's options. */
+.dialbox .pills { position: relative } .dialbox .pills button { position: relative; background: none }
+@media (max-width: 900px) { .dialbox .pills button { padding: 9px 12px; font-size: 15px; gap: 6px } }
+@media (max-width: 400px) { .dialbox .pills button { padding: 9px 9px; font-size: 14px; gap: 5px } }
+@media (max-width: 350px) { .dialbox .pills button { padding: 9px 12px } .dialbox .pills i { display: none } }
+.dialbox .blob { position: absolute; top: 6px; bottom: 6px; left: 6px; border-radius: 99px; background: var(--t); transition: left .32s cubic-bezier(.3, 1.25, .5, 1), width .32s cubic-bezier(.3, 1.25, .5, 1), background .35s }
 
 /* Trackpad */
 #track { --ink: #04323D; color: var(--ink) }
@@ -314,8 +326,7 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   section { padding-block: 13vh }
   #top { padding-top: 78px; padding-bottom: 34px }
   .big { width: min(34vw, 23svh) }
-  .knob { width: min(100%, 46vh) }
-  .dialbox { gap: 22px }
+  .dialbox { width: min(100%, 52vh); gap: 14px; padding: 16px }
   /* The computer and the whole pad together on one screen. */
   .desk { gap: 32px }
   .mac { height: 210px; font-size: 13px }
@@ -326,7 +337,6 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .wave { width: 48% }
   .feels .key:last-child .wave { width: 27% }
   .lab { font-size: 17px; gap: 2px } .lab svg.icon { width: 40px; height: 40px }
-  .mark::after { width: 8px; height: 22px; margin-left: -4px }
   .surface { aspect-ratio: 1.45 }
   .stage { width: min(100%, 62vh) }
 }
@@ -340,7 +350,7 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .desk, .split { grid-template-columns: 1fr 1fr; gap: 34px }
   .mac { height: auto }
   .split .text { order: 0 }
-  .knob { width: min(100%, 58vh) }
+  .dialbox { width: min(100%, 60vh) }
   .feels { grid-template-columns: repeat(5, 1fr) }
   .feels .key, .feels .key:last-child { aspect-ratio: .72; grid-column: auto }
   .feels .key .cap, .feels .key:last-child .cap { padding: 12%; font-size: 14px }
