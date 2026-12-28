@@ -25,6 +25,18 @@ const icons = {
   keyboard: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6.500 9.500h0M12 9.500h0M17.500 9.500h0M8 14.500h8"/>',
   share: '<path d="M12 15V3M8 7l4-4 4 4M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/>',
 }
+Object.assign(icons, {
+  bigger: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>', smaller: '<rect x="6" y="6" width="12" height="12" rx="4"/><path d="M10 12h4"/>',
+  all: '<path d="M3 7V6a3 3 0 0 1 3-3h1M17 3h1a3 3 0 0 1 3 3v1M21 17v1a3 3 0 0 1-3 3h-1M7 21H6a3 3 0 0 1-3-3v-1"/><rect x="8" y="8" width="8" height="8" rx="2.500"/>',
+  prev: '<path d="M20 5v14l-9-7zM11 5v14l-8-7z"/>', next: '<path d="M4 5v14l9-7zM13 5v14l8-7z"/>',
+  quieter: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 12h5"/>', louder: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 12h6M19 9v6"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', micoff: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/>',
+  camera: '<rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 11 6-4v10l-6-4"/>',
+  hand: '<path d="M7 12V6.500a1.500 1.500 0 0 1 3 0V11 4.500a1.500 1.500 0 0 1 3 0V11 5.500a1.500 1.500 0 0 1 3 0V12 8.500a1.500 1.500 0 0 1 3 0V14a7 7 0 0 1-7 7c-3 0-4.500-1.500-6-4l-2.500-4a1.500 1.500 0 0 1 2.500-1.500z"/>',
+  screen: '<rect x="2" y="4" width="20" height="13" rx="3"/><path d="M8 21h8M12 13.500V8m-2.500 2.200L12 7.700l2.500 2.500"/>',
+  chat: '<path d="M4 5h16v11h-9l-4 4v-4H4z"/>', leave: '<path d="M3 13c5-5 13-5 18 0l-2 3.500-4-1.500v-2.500a10 10 0 0 0-6 0V15l-4 1.500z"/>',
+  sticker: '<path d="M4 20 20 4M12.500 4H20v7.500"/>', note: '<circle cx="7" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M10 18V6l11-2v12"/>',
+})
 icons.sound = icons.volume
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`
 const setIcon = (el, name) => { el.innerHTML = icon(name) }
@@ -70,8 +82,10 @@ const Sound = (() => {
     source.connect(gain).connect(context.destination)
     source.start()
   }
-  return { play, get on() { return on }, set(value) {
+  const output = () => { context ??= new (window.AudioContext || window.webkitAudioContext)(); context.resume(); return context }
+  return { play, output, get on() { return on }, set(value) {
     on = value
+    Tune.level()
     $('sound').setAttribute('aria-pressed', on)
     setIcon($('sound'), on ? 'volume' : 'mute')
   } }
@@ -148,104 +162,12 @@ addEventListener('pointerdown', e => {
 })
 addEventListener('pointerup', () => { if (pointer.down) Sound.play('thock', true); pointer.down = false; pointer.moved = true })
 
-// MARK: Try it
+// MARK: Key colours
 const tints = {
   blue: ['#4C93FF', '#1F5CBD', '#0D1C33'], gold: ['#F9C64E', '#B98112', '#332400'], green: ['#4CCB9A', '#1C8A62', '#0A2A1E'],
   red: ['#FB6C7A', '#B32E3E', '#33090F'], violet: ['#9479FF', '#5437C9', '#170E38'], orange: ['#FA8A54', '#B34F1D', '#331304'], pink: ['#F083BB', '#AB3E79', '#330D22'],
 }
 const paint = (el, name) => { const [t, s, k] = tints[name]; el.style.cssText = `--t:${t};--s:${s};--k:${k}` }
-
-const drawings = [
-  ['#FF4F79', '<path d="M4 20 20 4M12.500 4H20v7.500" stroke="#FFC93C"/>'],
-  ['#FFC93C', '<path d="M12 4v16M4 12h16M6.500 6.500l11 11M17.500 6.500l-11 11" stroke="#3D2600"/>'],
-  ['#4CCB9A', '<path d="M4 13c2.500-7 5.500-7 8 0s5.500 7 8 0" stroke="#0A2A1E"/>'],
-]
-const Desk = (() => {
-  let tabs = [{ name: 'Stickers', items: [{ d: 0, x: 27, y: 42 }, { d: 1, x: 55, y: 62 }] }], tab = 0, id = 1
-  let clipboard = null, past = [], app = 0, playing = false, muted = false, saved = true
-  const mac = $('mac'), paper = $('paper')
-  const items = () => tabs[tab].items
-  function draw(fresh) {
-    $('tabs').innerHTML = ''
-    tabs.forEach((t, i) => {
-      const el = document.createElement('span')
-      el.textContent = t.name + (i === tab && !saved ? ' •' : '')
-      el.className = i === tab ? 'on' : ''
-      if (!fresh || i !== tab) el.style.animation = 'none'
-      $('tabs').append(el)
-    })
-    paper.innerHTML = items().length ? '' : '<div class="empty">Nothing here yet. Try Paste.</div>'
-    items().forEach((s, i) => {
-      const el = document.createElement('div'), last = i === items().length - 1
-      el.className = 'stick' + (last ? ' sel' : '')
-      el.style.cssText = `left:${s.x}%;top:${s.y}%;background:${drawings[s.d][0]}`
-      el.innerHTML = `<svg class="icon" viewBox="0 0 24 24">${drawings[s.d][1]}</svg>`
-      if (fresh !== 'item' || !last) el.style.animation = 'none'
-      paper.append(el)
-    })
-  }
-  const remember = () => { past.push(JSON.stringify({ tabs, tab, saved })); if (past.length > 40) past.shift() }
-  const show = (el, ms) => { el.classList.add('on'); clearTimeout(el.timer); el.timer = setTimeout(() => el.classList.remove('on'), ms) }
-  const front = n => {
-    app = n
-    $('editor').classList.toggle('front', !n); $('music').classList.toggle('front', !!n)
-    $('front').textContent = n ? 'Music' : 'Stickers'
-  }
-  const sound = () => { state.music = playing && !muted ? 1 : 0; Sea.wake() }
-  const actions = {
-    Copy() { front(0); clipboard = items().at(-1)?.d ?? clipboard; paper.lastChild.classList.add('hit') },
-    Paste() {
-      front(0); remember()
-      const n = items().length, d = clipboard ?? n % 3
-      items().push({ d, x: 16 + (n * 37 + 11) % 70, y: 20 + (n * 29 + 22) % 60 })
-      if (items().length > 14) items().shift()
-      saved = false; draw('item')
-    },
-    Undo() { front(0); const p = past.pop(); if (p) { ({ tabs, tab, saved } = JSON.parse(p)); draw() } },
-    Save() { front(0); saved = true; draw() },
-    'New Tab'() { front(0); remember(); if (tabs.length > 3) tabs.shift(); tabs.push({ name: `Page ${++id}`, items: [] }); tab = tabs.length - 1; draw('tab') },
-    'Close Tab'() { front(0); remember(); tabs.splice(tab, 1); if (!tabs.length) tabs.push({ name: `Page ${++id}`, items: [] }); tab = tabs.length - 1; draw() },
-    Find() {
-      front(0)
-      const n = items().length
-      $('find').textContent = n === 1 ? '1 sticker found' : `${n} stickers found`
-      show($('find'), 1800)
-      paper.querySelectorAll('.stick').forEach((el, i) => { el.style.animation = 'none'; setTimeout(() => { el.style.animation = ''; el.classList.add('hit') }, 40 + i * 70) })
-    },
-    Search() { show($('spot'), 1800) },
-    'Switch App'() { front(1 - app) },
-    Screenshot() {
-      $('flash').classList.remove('on'); $('shot').classList.remove('on'); void mac.offsetWidth
-      $('flash').classList.add('on'); show($('shot'), 2600)
-    },
-    Play() { playing = !playing; mac.classList.toggle('playing', playing); $('songstate').textContent = playing ? 'Playing' : 'Paused'; sound() },
-    Mute() { muted = !muted; setIcon($('spk'), muted ? 'mute' : 'volume'); $('keys').querySelector('[data-k=Mute]').classList.toggle('muted', muted); sound() },
-  }
-  draw()
-  return actions
-})()
-
-const c = isApple ? '⌘' : 'Ctrl'
-const pad = [
-  ['Copy', 'copy', 'blue', 'tactile', [c, 'C']], ['Paste', 'paste', 'blue', 'tactile', [c, 'V']],
-  ['Undo', 'undo', 'gold', 'bubble', [c, 'Z']], ['Save', 'save', 'green', 'thock', [c, 'S']],
-  ['New Tab', 'newtab', 'green', 'tactile', [c, 'T']], ['Close Tab', 'close', 'red', 'clicky', [c, 'W']],
-  ['Find', 'find', 'violet', 'glass', [c, 'F']], ['Search', 'search', 'violet', 'glass', isApple ? ['⌘', 'Space'] : ['Search']],
-  ['Switch App', 'switch', 'orange', 'tactile', [isApple ? '⌘' : 'Alt', 'Tab']], ['Screenshot', 'shot', 'pink', 'clicky', ['Screenshot']],
-  ['Play', 'play', 'pink', 'thock', ['Play/Pause']], ['Mute', 'mute', 'red', 'clicky', ['Mute']],
-]
-for (const [name, symbol, tint, feel, keys] of pad) {
-  const el = document.createElement('button')
-  el.type = 'button'; el.className = 'key'; el.dataset.k = name
-  paint(el, tint)
-  el.innerHTML = `<span class="cap">${icon(symbol)}<span>${name}</span>${name === 'Mute' ? `<i class="badge">${icon('mute')}</i>` : ''}</span>`
-  pressable(el, feel, tints[tint][0], 0.9)
-  el.onclick = () => {
-    Desk[name]()
-    $('sent').innerHTML = `<span>${name}</span>${keys.map(k => `<kbd>${k}</kbd>`).join('')}`
-  }
-  $('keys').append(el)
-}
 
 // MARK: Feels
 // Each key shows the beats it plays, press then release, as [place, strength] from the app's own patterns.
@@ -281,30 +203,16 @@ function radios(group, change) {
 }
 
 // MARK: Dial
-{
-  const knob = $('knob'), ticks = []
-  let mode = 'Volume', angle = 0, spin = 0, held = false, last = 0
+/// Makes a knob turn: by dragging round it, a flick that keeps spinning, or the arrow keys. `turned` gets each change in radians.
+function dial(knob, turned) {
+  const ticks = [], mark = knob.querySelector('.mark')
+  let angle = 0, spin = 0, held = false, last = 0
   for (let i = 0; i < 60; i++) {
     const a = (i / 60) * Math.PI * 2 - Math.PI / 2, line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
     for (const [k, v] of Object.entries({ x1: Math.cos(a) * 168, y1: Math.sin(a) * 168, x2: Math.cos(a) * 186, y2: Math.sin(a) * 186 })) line.setAttribute(k, v)
-    $('ticks').append(line); ticks.push(line)
+    knob.querySelector('svg').append(line); ticks.push(line)
   }
-  const level = () => mode === 'Volume' ? state.volume : mode === 'Zoom' ? (state.zoom - 0.6) / 1.4 : ((state.scroll / (Math.PI * 4)) % 1 + 1) % 1
-  function show() {
-    const n = Math.round(level() * 100)
-    $('mark').style.rotate = angle + 'rad'
-    ticks.forEach((l, i) => l.classList.toggle('on', i / 60 < level()))
-    knob.setAttribute('aria-valuenow', n)
-    knob.setAttribute('aria-valuetext', n + '%')
-    Sea.wake()
-  }
-  function turn(by) {
-    angle += by
-    if (mode === 'Volume') state.volume = clamp(state.volume + by / (Math.PI * 2), 0, 1)
-    else if (mode === 'Zoom') state.zoom = clamp(state.zoom + by * 0.22, 0.6, 2)
-    else state.scroll += by * 2
-    show()
-  }
+  const turn = by => { angle += by; mark.style.rotate = angle + 'rad'; turned(by); Sea.wake() }
   const at = e => { const r = knob.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) }
   knob.onpointerdown = e => { knob.setPointerCapture(e.pointerId); held = true; spin = 0; last = at(e); knob.classList.add('down') }
   knob.onpointermove = e => {
@@ -321,14 +229,35 @@ function radios(group, change) {
   }
   // Holding still before letting go stops the spin.
   Sea.before.push(() => { spin *= held ? 0.8 : 0.95; if (!held && Math.abs(spin) > 0.002) turn(spin) })
-  radios(document.querySelector('.dialbox .pills'), el => {
-    mode = el.dataset.mode; spin = 0
-    setIcon($('knobicon'), mode.toLowerCase()); $('knobname').textContent = mode
-    knob.setAttribute('aria-label', mode)
-    show()
+  return {
+    stop() { spin = 0 },
+    point(to) { angle = to; mark.style.rotate = to + 'rad' },
+    show(level, name) {
+      const n = Math.round(level * 100)
+      ticks.forEach((l, i) => l.classList.toggle('on', i / 60 < level))
+      knob.setAttribute('aria-label', name)
+      knob.setAttribute('aria-valuenow', n)
+      knob.setAttribute('aria-valuetext', n + '%')
+      Sea.wake()
+    },
+  }
+}
+{
+  let mode = 'Volume'
+  const level = () => mode === 'Volume' ? state.volume : mode === 'Zoom' ? (state.zoom - 0.6) / 1.4 : ((state.scroll / (Math.PI * 4)) % 1 + 1) % 1
+  const knob = dial($('knob'), by => {
+    if (mode === 'Volume') state.volume = clamp(state.volume + by / (Math.PI * 2), 0, 1)
+    else if (mode === 'Zoom') state.zoom = clamp(state.zoom + by * 0.22, 0.6, 2)
+    else state.scroll += by * 2
+    knob.show(level(), mode)
   })
-  angle = state.volume * Math.PI * 2
-  show()
+  radios(document.querySelector('.dialbox .pills'), el => {
+    mode = el.dataset.mode; knob.stop()
+    setIcon($('knobicon'), mode.toLowerCase()); $('knobname').textContent = mode
+    knob.show(level(), mode)
+  })
+  knob.point(state.volume * Math.PI * 2)
+  knob.show(level(), mode)
 }
 
 // MARK: Trackpad

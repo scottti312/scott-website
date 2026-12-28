@@ -60,59 +60,230 @@ section { position: relative; min-height: 100vh; min-height: 100svh; padding: 20
 
 /* Try it */
 #try, #more { --ink: #101C38; color: var(--ink) }
-.desk { display: grid; grid-template-columns: 1.08fr 1fr; gap: clamp(20px, 3vw, 48px); align-items: stretch }
-.pad { background: #131A29; border-radius: 44px; padding: clamp(12px, 1.4vw, 22px); display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(8px, .9vw, 14px); box-shadow: 0 0 0 7px #000, 0 20px 0 7px #A9BCE2 }
-.pad .key { aspect-ratio: .86 }
-.pad .cap { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 15% 13% 12%; text-align: left; font-weight: 720; font-size: clamp(11px, 1.06vw, 17px); line-height: 1.1 }
-.pad svg.icon { width: clamp(24px, 2.6vw, 42px); height: auto; stroke-width: 2.8 }
-.badge { position: absolute; top: 12%; right: 12%; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--k); color: var(--t); scale: 0; transition: scale .35s var(--spring) }
-.pad .badge svg.icon { width: 1em }
-.key.muted .badge { scale: 1 }
+#try { padding-block: 14vh }
+#try .head { margin-bottom: 26px }
+/* What there is to try, ticked off as it's done. */
+.cues { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 34px }
+.cues button { display: flex; align-items: center; gap: 9px; padding: 6px 16px 6px 7px; border-radius: 99px; background: #fff; font-weight: 700; font-size: 16px; line-height: 1.2; box-shadow: 0 4px 0 #A9BCE2; transition: translate .3s var(--spring), box-shadow .3s var(--spring) }
+.cues button:active { translate: 0 3px; box-shadow: 0 1px 0 #A9BCE2; transition-duration: .05s }
+.cues i { width: 30px; height: 30px; border-radius: 50%; background: #DCE7FB; font-size: 14px; transition: background .3s }
+.cues .did i { background: #4CCB9A }
 
-.mac { background: #3D8BFF; border-radius: 26px; box-shadow: 0 0 0 9px #101C38, 0 20px 0 9px #A9BCE2; display: flex; flex-direction: column; overflow: hidden; min-height: 420px; position: relative; font-size: 15px }
-.bar { background: #fff; display: flex; align-items: center; gap: 12px; padding: 7px 16px }
+.desk { display: grid; grid-template-columns: 1.08fr 1fr; gap: clamp(20px, 3vw, 48px); align-items: stretch }
+.pad { --d: 9px; background: #131A29; color: #fff; border-radius: 44px; padding: clamp(14px, 1.5vw, 24px); display: flex; flex-direction: column; gap: clamp(10px, 1vw, 16px); box-shadow: 0 0 0 7px #000, 0 20px 0 7px #A9BCE2; min-width: 0; user-select: none; -webkit-user-select: none; container: pad / inline-size }
+.pad .next { outline: 3px solid #fff; outline-offset: 3px }
+.top, .middle { display: flex; align-items: center; gap: 10px }
+.group { display: flex; background: #262E40; border-radius: 99px; padding: 4px }
+.group button { width: 42px; height: 36px; border-radius: 99px; display: grid; place-items: center; font-size: 16px }
+.group [aria-pressed=true] { background: #fff; color: #131A29 }
+#pill { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px 0 14px; border-radius: 99px; background: #262E40; font-weight: 700; font-size: 15px; min-width: 0; margin-right: auto }
+#pill i { flex: none; width: 11px; height: 11px; border-radius: 50%; background: #4CCB9A; transition: width .35s var(--spring), height .35s var(--spring) }
+#pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#pill.playing { padding-left: 7px }
+#pill.playing i { width: 30px; height: 30px; border-radius: 10px; background: var(--song) }
+.middle { justify-content: center; min-height: 46px }
+.pad .pills { background: #262E40; padding: 4px }
+.pad .pills button { padding: 8px 14px; font-size: 15px }
+.pad .pills [aria-checked=true] { color: #101C38 }
+#dials, #panename, #done { display: none }
+.pad[data-pane=dial] #dials { display: flex }
+.pad:not([data-pane=keys]) #pages { display: none }
+.pad:is([data-pane=board], [data-pane=send], [data-pane=maker], [data-pane=playing]) :is(#panename, #done) { display: block }
+#panename { font: 850 21px Anybody, sans-serif; letter-spacing: -.02em; margin-right: auto; padding-left: 6px }
+#done { background: #fff; color: #131A29; font-weight: 750; font-size: 15px; padding: 8px 18px; border-radius: 99px }
+
+/* Every pane shares one place, and the keys always hold it open, so the pad never changes size under a finger. */
+.panes { flex: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); container-type: inline-size }
+.panes > * { grid-area: 1 / 1; min-width: 0; min-height: 0 }
+.panes > :not(.on) { display: none }
+.panes > [data-is=keys] { display: grid; align-content: center }
+.panes > [data-is=keys]:not(.on) { visibility: hidden }
+.panes > .on { animation: rise .35s var(--spring) }
+.panes > [data-is=board] { outline: none }
+@keyframes rise { from { translate: 0 18px } }
+.page { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: clamp(12px, 1.2vw, 18px); animation: turn .35s var(--spring) }
+.page[hidden], .win[hidden], #combo[hidden] { display: none !important }
+@keyframes turn { from { translate: var(--from, 0) } }
+.pad .key { --d: inherit; touch-action: pan-y; -webkit-touch-callout: none }
+/* Never stretched: Safari would widen a stretched key to keep its shape, and push it out of the pad. */
+.page .key { width: 100%; aspect-ratio: 1.12 }
+.page .cap, [data-is=send] .cap, #preview .cap { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 12% 11% 11%; text-align: left; font-weight: 720; font-size: clamp(13px, 1.25vw, 19px); line-height: 1.1; overflow-wrap: anywhere }
+.page .cap > svg.icon, [data-is=send] .cap > svg.icon, #preview .cap > svg.icon { width: clamp(28px, 3vw, 44px); height: auto }
+.badge { position: absolute; top: 12%; right: 12%; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--k); color: var(--t); scale: 0; transition: scale .35s var(--spring) }
+.badge svg.icon { width: 1.1em }
+.key.muted .badge { scale: 1 }
+/* A short line at rest, which grows both ways into a full ring while held. */
+.ring { position: absolute; inset: 7px; pointer-events: none }
+.ring svg { width: 100%; height: 100%; overflow: visible; display: block }
+.ring rect { width: 100%; height: 100%; rx: var(--r-in, 24px); fill: none; stroke: var(--k); stroke-width: 4; stroke-linecap: round; opacity: .45; stroke-dasharray: .05 .95; stroke-dashoffset: calc(.025 - var(--foot, .6)); transition: stroke-dasharray .15s, stroke-dashoffset .15s, opacity .15s }
+.charging .ring rect { opacity: 1; stroke-dasharray: 1 0; stroke-dashoffset: calc(.5 - var(--foot, .6)); transition: stroke-dasharray .4s .06s linear, stroke-dashoffset .4s .06s linear, opacity .1s }
+
+.panes [data-is=dial].on { display: grid; place-items: center; container-type: size }
+.pad .knob { width: min(100cqw, 100cqh); background: none }
+.pad .knob line { stroke: #4A5570 } .pad .knob line.on { stroke: #F083BB }
+.pad .under { translate: 0 11px }
+.pad .knob.down .face { translate: 0 7px }
+.pad .lab { font-size: clamp(14px, 6cqmin, 20px) } .pad .lab svg.icon { width: clamp(24px, 15cqmin, 50px); height: auto }
+.pad .mark::after { width: 7px; height: 9%; margin-left: -3.5px }
+.panes [data-is=track].on { display: grid; padding-bottom: 9px }
+.pad .surface { aspect-ratio: auto; border-radius: 34px; background: #262E40; box-shadow: inset 0 3px 0 #3B4560, 0 9px 0 #0A0E18 }
+.pad .surface::before { background: #4A5878 }
+
+.panes [data-is=board].on { display: grid; grid-auto-rows: minmax(0, 1fr); gap: clamp(5px, 1.3cqw, 9px) }
+.keyrow { display: flex; justify-content: center; gap: clamp(4px, 1.1cqw, 8px) }
+.keyrow .key { --t: #46557A; --s: #0A0E18; --k: #fff; --d: 5px; --r: 12px; flex: 0 1 9.1%; min-width: 0; touch-action: manipulation }
+.keyrow .broad { flex-basis: 14% } .keyrow .broader { flex-basis: 17% } .keyrow .spacebar { flex-basis: 46% }
+.keyrow .cap { display: grid; place-items: center; font-weight: 750; font-size: clamp(14px, 3.2cqw, 19px) }
+.keyrow .key:is(:active, .down) .cap::before { inset: 4px }
+.capital .keyrow .cap { text-transform: uppercase }
+.capital .shift { --t: #fff; --k: #131A29 }
+
+.panes [data-is=send].on { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.2vw, 18px); align-items: center }
+[data-is=send] .key { width: 100%; aspect-ratio: .84 }
+.flying { position: absolute; z-index: 9; width: 74px; height: 74px; margin: -37px; border-radius: 24px; display: grid; place-items: center; font-size: 30px; pointer-events: none }
+
+.panes [data-is=playing].on { display: grid; grid-template-columns: 38cqw minmax(0, 1fr); gap: 5cqw; align-items: center }
+.art { aspect-ratio: 1; border-radius: 22%; background: var(--song); display: grid; place-items: center }
+.art i { width: 56%; aspect-ratio: 1; border-radius: 50%; border: 3.4cqw solid #131A29 }
+[data-is=playing] b { display: block; font: 900 clamp(20px, 6.2cqw, 36px)/1 Anybody, sans-serif; letter-spacing: -.02em }
+#nowstate { display: block; font-size: 15px; font-weight: 600; margin: 8px 0 18px }
+#nowkeys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+#nowkeys .key { --r: 18px; aspect-ratio: 1.05 } #nowkeys .cap { display: grid; place-items: center; font-size: 20px }
+
+.panes [data-is=maker].on { display: grid; grid-template-columns: 30cqw minmax(0, 1fr); gap: 4cqw; align-items: center }
+.look { display: grid; gap: 16px }
+#preview { width: 100%; aspect-ratio: 1 }
+#swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px }
+#swatches button { width: 26px; height: 26px; border-radius: 50% }
+#swatches [aria-checked=true] { outline: 3px solid #fff; outline-offset: 2px }
+.does { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px }
+#moves { display: flex; flex-wrap: wrap; gap: 6px }
+#moves button { display: flex; align-items: center; gap: 6px; background: #262E40; border-radius: 99px; padding: 5px 12px 5px 5px; font-weight: 650; font-size: clamp(12.5px, 2.5cqw, 15px); line-height: 1.2 }
+#moves i { width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 800 }
+#moves [aria-pressed=true] { background: #fff; color: #131A29 } #moves [aria-pressed=true] i { background: #F9C64E }
+.finish { display: flex; gap: 10px; align-items: center }
+#keyname { flex: 1; min-width: 0; font: 650 16px Hanken, sans-serif; color: #fff; background: #262E40; border: 0; border-radius: 14px; padding: 11px 14px; user-select: text; -webkit-user-select: text }
+#keyname::placeholder { color: #A9B4CC }
+[data-is=send] .cap { font-size: clamp(12px, 4cqw, 19px) !important }
+#add { --d: 6px; --r: 16px; flex: none; font-weight: 750; font-size: 16px } #add .cap { padding: 9px 16px 10px }
+#add:disabled { opacity: .4; cursor: default }
+
+.mac { background: #3D8BFF; border-radius: 26px; box-shadow: 0 0 0 9px #101C38, 0 20px 0 9px #A9BCE2; display: flex; flex-direction: column; overflow: hidden; min-height: 420px; min-width: 0; font-size: 16px; scroll-margin-top: 20px }
+.bar { background: #fff; display: flex; align-items: center; padding: 7px 10px 7px 18px; position: relative; z-index: 1 }
 .grow { flex: 1 }
-#bars { display: flex; gap: 3px; height: 14px; align-items: end }
-#bars s { width: 4px; height: 100%; border-radius: 2px; background: #F0568F; scale: 1 .25; transform-origin: bottom }
-.playing #bars s { animation: eq .5s infinite alternate ease-in-out }
-#bars s:nth-child(2) { animation-duration: .37s !important } #bars s:nth-child(3) { animation-duration: .61s !important } #bars s:nth-child(4) { animation-duration: .43s !important }
-@keyframes eq { to { scale: 1 1 } }
+#apps { display: flex; gap: 6px }
+#apps button { width: 40px; height: 34px; display: grid; place-items: center; border-radius: 11px; font-size: 16px }
+#apps .on { background: var(--on) }
+/* Everything on the screen is sized from it, or from its own window (cqmin), so it holds at any shape. */
 .space { position: relative; flex: 1 }
-.win { position: absolute; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 0 #1C5FC4; transition: translate .4s var(--spring), scale .4s var(--spring) }
-.win.front { z-index: 2 }
-.win:not(.front) { scale: .95 }
-#editor { inset: 7% 8% 14% 6% }
-#editor:not(.front) { translate: -1.5% 3% }
-#music { right: 4%; bottom: 7%; width: 62% }
-#music.front { translate: -5% -28% }
-.title { padding: 9px 14px; font-weight: 700; background: #FFE1EC }
-.song { display: flex; gap: 14px; align-items: center; padding: 16px }
-.disc { width: 54px; height: 54px; border-radius: 50%; background: #F083BB; border: 14px solid #101C38; position: relative }
-.disc::after { content: ""; position: absolute; width: 5px; height: 12px; background: #fff; top: -12px; left: 11px; border-radius: 3px }
-.playing .disc { animation: spin 1.8s linear infinite }
-@keyframes spin { to { rotate: 1turn } }
-.tabs { display: flex; gap: 5px; padding: 8px 8px 0; background: #DDE7FB; height: 42px }
-.tabs span { flex: 0 1 130px; min-width: 0; padding: 7px 12px; border-radius: 10px 10px 0 0; font-weight: 650; white-space: nowrap; overflow: hidden; animation: pop .35s var(--spring) }
+.screen { position: absolute; inset: 0; container-type: size; overflow: hidden }
+.desktop { position: absolute; inset: 0; font-size: clamp(10.5px, 3.3cqmin, 16px); line-height: 1.4 }
+.win { position: absolute; display: flex; flex-direction: column; border-radius: 1em; overflow: hidden; background: #fff; box-shadow: 0 .45em 0 #1F5CBD; animation: pop .4s var(--spring); transition: left .45s var(--spring), top .45s var(--spring), width .45s var(--spring), height .45s var(--spring), translate .4s, border-radius .3s }
+.title { display: flex; align-items: center; gap: .7em; padding: .4em .8em; background: #DCE7FB; font-size: .9em }
+.win.front .title { background: var(--on) }
+.x { width: .95em; height: .95em; border-radius: 50%; background: #101C38; position: relative }
+.x::after { content: ""; position: absolute; inset: -9px }
+.body { position: relative; flex: 1; min-height: 0; container-type: size; overflow: hidden }
+.app { position: absolute; inset: 0 }
+.win.full { border-radius: 0 } .win.full .title { display: none }
+.bare .win { translate: 0 120cqh }
+@keyframes pop { from { scale: .8 } }
+.faint { opacity: .55 }
+
+#notes { overflow: hidden; padding: 1em 1.3em }
+.app h4 { font: 900 1.6em/1.1 Anybody, sans-serif; letter-spacing: -.02em; margin-bottom: .5em }
+#notes p { padding: .18em .45em; margin: 0 -.45em; border-radius: .4em; cursor: pointer; min-height: 1.76em; overflow-wrap: anywhere }
+#notes .sel { background: #FFE29A } #notes .bold { font-weight: 850 }
+.caret { width: 2px; height: 1.1em; background: #FF4F79; vertical-align: -.2em; margin-left: 2px; animation: blink 1.1s steps(1) infinite }
+@keyframes blink { 50% { opacity: 0 } }
+
+#browser { display: flex; flex-direction: column }
+.tabs { display: flex; gap: .3em; padding: .4em .5em 0; background: #DCE7FB }
+.tabs button { flex: 0 1 11em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; padding: .35em .8em; border-radius: .7em .7em 0 0; font-weight: 650; font-size: .88em }
 .tabs .on { background: #fff }
-.paper { position: absolute; inset: 42px 0 0 }
-.stick { position: absolute; width: 19%; aspect-ratio: 1; border-radius: 28%; translate: -50% -50%; display: grid; place-items: center; animation: pop .45s var(--spring) }
-.stick svg { width: 58%; height: auto }
-.stick.sel { outline: 3px solid #3D8BFF; outline-offset: 4px }
-.stick.hit { animation: hop .5s var(--spring) }
-.empty { position: absolute; inset: 0; display: grid; place-items: center; color: #56648A }
-@keyframes pop { from { scale: .3 } }
-@keyframes hop { 40% { scale: 1.25 } }
-.find { position: absolute; right: 12px; top: 52px; background: #101C38; color: #fff; padding: 7px 14px; border-radius: 10px; font-weight: 650; scale: 0; transform-origin: top right; transition: scale .3s var(--spring) }
-.find.on, .spot.on { scale: 1 }
-.spot { position: absolute; z-index: 4; left: 14%; right: 14%; top: 30%; background: #101C38; color: #fff; font-size: 19px; font-weight: 600; border-radius: 18px; padding: 16px 20px; display: flex; gap: 12px; align-items: center; scale: 0; transition: scale .35s var(--spring) }
-.flash { position: absolute; inset: 0; z-index: 6; background: #fff; opacity: 0; pointer-events: none }
-.flash.on { animation: flash .45s }
-@keyframes flash { from { opacity: 1 } }
-.shot { position: absolute; z-index: 5; left: 14px; bottom: 14px; width: 24%; aspect-ratio: 1.5; border-radius: 10px; border: 5px solid #fff; background: #3D8BFF; display: none; box-shadow: 0 5px 0 #1C5FC4 }
-.shot.on { display: block; animation: pop .45s var(--spring) }
-.shot::before { content: ""; position: absolute; inset: 16% 18% 24% 14%; background: #fff; border-radius: 5px }
-.sent { background: #101C38; color: #fff; padding: 11px 18px; font-weight: 650; min-height: 50px; display: flex; align-items: center; gap: 10px }
-kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; border-radius: 7px; padding: 3px 9px; box-shadow: 0 3px 0 #8FA3CF; animation: pop .3s var(--spring) }
+.page-in { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 1em 1.2em 2.4em; font-size: calc(1em * var(--z, 1)); transition: font-size .2s }
+.page-in p { margin-bottom: .8em }
+.hero-in { height: 6.4em; border-radius: .9em; display: grid; place-items: center; margin-bottom: .9em } .hero-in svg.icon { width: 4em; height: 4em }
+mark { background: #FFE29A; color: inherit; border-radius: .25em } mark.on { background: #FF9A5C }
+.finder { position: absolute; right: .8em; bottom: .8em; background: #101C38; color: #fff; border-radius: .7em; padding: .35em .9em; scale: 0; transition: scale .3s var(--spring) } .finder.on { scale: 1 }
+.picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8em } .picks b { grid-column: 1 / -1; font: 900 1.6em/1.1 Anybody, sans-serif }
+.picks button { border-radius: .9em; padding: 1em .4em; display: grid; justify-items: center; gap: .5em; font-weight: 700; font-size: .9em; line-height: 1.15 } .picks svg.icon { width: 2em; height: 2em }
+
+#music { background: var(--c); transition: background .3s; display: flex; align-items: center; justify-content: center; gap: 7cqw; padding: 0 6cqw }
+.cover { flex: none; width: min(62cqh, 42cqw); aspect-ratio: 1; border-radius: 50%; background: #101C38; display: grid; place-items: center }
+.disc { width: 42%; aspect-ratio: 1; border-radius: 50%; background: var(--c); position: relative }
+.disc::after { content: ""; position: absolute; width: 10%; height: 38%; background: #fff; bottom: 114%; left: 45%; border-radius: 9px }
+.playing .cover { animation: spin 2.4s linear infinite }
+@keyframes spin { to { rotate: 1turn } }
+.song { min-width: 0; flex: 0 1 46cqw; display: grid; gap: 1.5cqh }
+.song b { font: 900 clamp(17px, 7.5cqw, 46px)/1 Anybody, sans-serif; letter-spacing: -.02em }
+.song > span { font-weight: 650 }
+.level { display: flex; align-items: center; gap: 10px }
+.level div { flex: 1; height: 12px; border-radius: 9px; background: #fff; overflow: hidden }
+.level span { display: block; height: 100%; border-radius: 9px; background: #101C38; transition: width .3s }
+
+#call { background: #26304A; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5cqmin; padding: 2.5cqmin }
+.tile { position: relative; background: #3A4766; border-radius: 5cqmin; display: grid; place-items: center; min-height: 0; min-width: 0; color: #fff }
+.tile em { position: absolute; left: 3cqmin; bottom: 2cqmin; font: 650 clamp(11px, 4.5cqmin, 17px)/1 Hanken, sans-serif }
+/* The people are keys too. */
+.who { position: relative; width: 24cqmin; aspect-ratio: 1; border-radius: 28%; background: var(--c); box-shadow: 0 2.5cqmin 0 color-mix(in srgb, var(--c), #000 35%); translate: 0 -1.5cqmin; transition: scale .35s var(--spring) }
+.who s { position: absolute; top: 32%; left: 27%; width: 11%; height: 17%; border-radius: 9px; background: #101C38 }
+.who s + s { left: 62% }
+.who u { position: absolute; left: 36%; bottom: 23%; width: 28%; height: 13%; border-radius: 0 0 99px 99px; background: #101C38 }
+.off, .up { position: absolute; scale: 0; transition: scale .35s var(--spring); border-radius: 50%; width: 12cqmin; height: 12cqmin; right: 2.5cqmin; font-size: 6cqmin }
+.off { background: #FB6C7A; color: #33090F; bottom: 2.5cqmin }
+.up { background: #F9C64E; color: #332400; top: 2.5cqmin; width: 17cqmin; height: 17cqmin; font-size: 9cqmin }
+.muted > .you .off, .hand > .you .up { scale: 1 }
+.hidden > .you .who { scale: 0 }
+.tile q { quotes: none; position: absolute; z-index: 3; top: 3cqmin; left: 3cqmin; background: #fff; color: #101C38; border-radius: 4cqmin; padding: 1.8cqmin 3cqmin; font-weight: 700; font-size: clamp(12px, 5cqmin, 18px); line-height: 1.15; white-space: nowrap; scale: 0; transform-origin: 20% 100%; transition: scale .3s var(--spring) }
+.tile q.on { scale: 1 }
+.slide { display: none; background: #fff; border-radius: 5cqmin; padding: 5cqmin; color: #101C38; grid-template-columns: repeat(4, 1fr); grid-template-rows: auto 1fr; gap: 3cqmin; align-items: end; animation: pop .4s var(--spring) }
+.slide b { grid-column: 1 / -1; font: 900 clamp(16px, 9cqmin, 38px)/1 Anybody, sans-serif }
+.slide s { height: 35%; border-radius: 2.5cqmin; background: #FFC93C } .slide s:nth-of-type(2) { height: 55%; background: #F083BB } .slide s:nth-of-type(3) { height: 75%; background: #4CCB9A } .slide s:nth-of-type(4) { height: 100%; background: #9479FF }
+.sharing { grid-template-columns: 2.6fr 1fr !important; grid-template-rows: repeat(4, minmax(0, 1fr)) !important }
+.sharing > .slide { display: grid; grid-area: 1 / 1 / 5 / 2 }
+.sharing > .tile { grid-column: 2 }
+.sharing .who { width: 13cqmin; box-shadow: 0 1.5cqmin 0 color-mix(in srgb, var(--c), #000 35%) }
+.sharing .tile q { left: auto; right: 3cqmin }
+.sharing .off { width: 9cqmin; height: 9cqmin; font-size: 5cqmin } .sharing .up { width: 11cqmin; height: 11cqmin; font-size: 6cqmin }
+.gone { display: none; position: absolute; inset: 0; background: #26304A; color: #fff; place-content: center; text-align: center; gap: 6px }
+.gone b { font: 900 clamp(20px, 7cqw, 40px)/1 Anybody, sans-serif }
+.left > .gone { display: grid }
+.left > .tile { visibility: hidden }
+
+
+#film { background: #1B1440; color: #fff }
+#film b { position: absolute; left: 6%; top: 9%; font: 900 clamp(18px, 9cqmin, 48px)/1 Anybody, sans-serif; letter-spacing: -.02em }
+.moon { position: absolute; right: 12%; top: 13%; width: 26cqmin; aspect-ratio: 1; border-radius: 30%; background: #FFE29A }
+.hill { position: absolute; left: -20%; width: 90%; height: 60%; top: 62%; border-radius: 50%; background: #3B2A80 } .hill.near { left: 30%; width: 100%; top: 72%; background: #5437C9 }
+.hero-key { position: absolute; left: 0; bottom: 20%; width: 17cqmin; aspect-ratio: 1; border-radius: 30%; background: #FF4F79; box-shadow: 0 2.4cqmin 0 #A32248; animation: walk 9s linear infinite, bounce .7s cubic-bezier(.3, .6, .6, 1) infinite alternate }
+.win:not(.front) .hero-key { animation-play-state: paused }
+@keyframes walk { from { left: -15% } to { left: 105% } }
+@keyframes bounce { to { translate: 0 -16cqmin } }
+.pic { position: absolute; inset: 0; display: grid; place-items: center } .pic svg.icon { width: 52cqmin; height: 52cqmin; stroke-width: 1.8 }
+.sheet-in { padding: 1.2em 1.4em }
+
+#files { position: absolute; left: 3%; top: 4%; display: grid; gap: .5em }
+.file { display: grid; justify-items: center; gap: .3em; color: #fff; font-weight: 700; font-size: .85em; animation: pop .4s var(--spring) }
+.file i, #toast i { width: 3.2em; height: 3.2em; border-radius: .9em; font-size: 1em }
+.screen > * { position: absolute; z-index: 20 } .screen > .desktop { z-index: 0 }
+#toast { top: 10px; right: 10px; display: flex; align-items: center; gap: 10px; background: #101C38; color: #fff; border-radius: 16px; padding: 8px 16px 8px 8px; font-size: 13px; line-height: 1.25; text-align: left; translate: 120% 0; visibility: hidden; transition: translate .45s var(--spring), visibility .45s } #toast.on { translate: 0; visibility: visible }
+#toast b { display: block; font-size: 15px }
+#hud { left: 50%; bottom: 8%; translate: -50% 30px; opacity: 0; display: flex; align-items: center; gap: 12px; background: #101C38; color: #fff; border-radius: 99px; padding: 10px 20px 10px 14px; pointer-events: none; transition: translate .3s var(--spring), opacity .2s } #hud.on { opacity: 1; translate: -50% 0 }
+#hud div { width: min(130px, 30cqw); height: 9px; border-radius: 9px; background: #46557A; overflow: hidden } #hud span { display: block; height: 100%; background: #fff; border-radius: 9px }
+#switcher { inset: 0; display: grid; grid-auto-flow: column; place-content: center; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .15s } #switcher.on { opacity: 1 }
+#switcher::before { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: calc(4 * clamp(44px, 14cqw, 80px) + 62px); height: calc(clamp(44px, 14cqw, 80px) + 32px); background: #101C38; border-radius: 26px }
+#switcher i { position: relative; width: clamp(44px, 14cqw, 80px); aspect-ratio: 1; border-radius: 30%; color: #fff; font-size: clamp(20px, 5cqw, 30px) } #switcher .on { background: var(--on); color: #101C38 }
+#search { left: 50%; top: 12%; translate: -50% 0; width: min(78cqw, 400px); background: #101C38; color: #fff; border-radius: 20px; padding: 10px; display: none; gap: 3px; font-weight: 650; animation: pop .3s var(--spring) } #search.on { display: grid }
+#search > div { display: flex; align-items: center; gap: 10px; padding: 5px 8px 8px; font-size: 19px } #search .caret { margin-left: -8px }
+#search button { display: flex; align-items: center; gap: 11px; padding: 6px 10px; border-radius: 12px; text-align: left; font-weight: 650 } #search button:first-of-type { background: #3D8BFF; color: #101C38 }
+#search p { padding: 6px 10px }
+#flash { inset: 0; background: #fff; opacity: 0; pointer-events: none }
+#pointer { width: 26px; margin: -1px; z-index: 30; fill: #fff; stroke: #101C38; stroke-width: 4; stroke-linejoin: round; pointer-events: none; transform-origin: 10% 10%; opacity: 0; transition: opacity .2s } #pointer.on { opacity: 1 }
+
+.sent { background: #101C38; color: #fff; padding: 11px 18px; font-weight: 650; min-height: 56px; line-height: 1.25; display: flex; align-items: center; gap: 12px }
+#combo { display: flex; gap: 5px; flex: none }
+kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; border-radius: 7px; padding: 3px 9px; box-shadow: 0 3px 0 #8FA3CF; animation: pop .3s var(--spring); white-space: nowrap }
 
 /* Dial */
 #dial { --ink: #3A2500; color: var(--ink) }
@@ -151,8 +322,8 @@ kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; borde
 
 /* Feel */
 #feel { --ink: #1A1038; color: var(--ink) }
-.feels { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(12px, 1.6vw, 26px) }
-.feels .key { --d: 18px; aspect-ratio: .8 }
+.feels { display: grid; align-items: start; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 26px) }
+.feels .key { --d: 18px; width: 100%; aspect-ratio: .8 }
 .feels .cap { display: flex; flex-direction: column; justify-content: flex-end; padding: 12%; text-align: left; gap: 8px; font-size: clamp(14px, 1.15vw, 18px); line-height: 1.3 }
 .feels b { font: 900 clamp(24px, 2.35vw, 40px)/1 Anybody, sans-serif; letter-spacing: -.03em }
 
@@ -210,11 +381,11 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .big { position: relative; right: auto; top: auto; translate: none; width: min(46vw, 24svh); margin: auto }
   .desk, .split { grid-template-columns: 1fr }
   .desk { gap: 46px }
-  .mac { min-height: 0; height: 330px }
-  .pad { border-radius: 34px }
-  .pad .cap { font-size: clamp(11px, 2.9vw, 17px) }
-  .pad .key { --d: 7px; --r: 20px }
-  .pad svg.icon { width: clamp(24px, 7vw, 44px) }
+  .mac { min-height: 0; height: 350px }
+  .pad { --d: 8px; border-radius: 34px }
+  .page .key { --r: 22px; aspect-ratio: 1.12 }
+  .page .cap, [data-is=send] .cap { font-size: clamp(12px, 3.8cqw, 19px) }
+  .pad .pills button { padding: 8px 13px }
   .split .text { order: -1 }
   .feels { grid-template-columns: 1fr 1fr }
   .feels .key { aspect-ratio: .95 }
@@ -245,18 +416,12 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .knob { width: min(100%, 46vh) }
   .dialbox { gap: 22px }
   /* The computer and the whole pad together on one screen. */
-  .desk { gap: 34px }
-  .mac { height: 222px; font-size: 13px }
-  .bar { padding: 4px 14px }
-  .sent { min-height: 40px; padding: 7px 16px }
-  .stick { width: 14% }
-  .song { padding: 8px 14px } .title { padding: 5px 14px }
-  .disc { width: 40px; height: 40px; border-width: 11px } .disc::after { left: 7px; top: -10px; height: 9px }
-  .spot { font-size: 15px; padding: 10px 14px }
+  .desk { gap: 32px }
+  .mac { height: 246px; font-size: 13.5px }
+  .bar { padding: 3px 6px 3px 14px }
+  .sent { min-height: 46px; padding: 6px 14px; gap: 9px }
+  kbd { font-size: 13px; padding: 2px 7px }
   .pad { border-radius: 28px }
-  .pad .key { aspect-ratio: 1.02 }
-  .pad .cap { padding: 11% 11% 9% }
-  .pad svg.icon { width: 24px }
   .feels .key { aspect-ratio: 1.08 }
   .wave { width: 48% }
   .feels .key:last-child .wave { width: 27% }
@@ -274,7 +439,6 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .gets .key { min-width: 0 }
   .desk, .split { grid-template-columns: 1fr 1fr; gap: 34px }
   .mac { height: auto }
-  .pad .cap { font-size: min(1.45vw, 13px) }
   .split .text { order: 0 }
   .knob { width: min(100%, 58vh) }
   .feels { grid-template-columns: repeat(5, 1fr) }
@@ -284,12 +448,32 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .wave, .feels .key:last-child .wave { width: 100%; margin: 0 0 auto }
   footer { margin-top: 40px }
 }
+/* On a small pad, or with a page added, only the page that's showing has its name. */
+#pages.many [aria-checked=false] span { display: none }
+@container pad (max-width: 500px) {
+  #pages [aria-checked=false] span, #pill span { display: none }
+  #pill, #pill.playing { padding: 0; justify-content: center; aspect-ratio: 1 }
+  .panes [data-is=maker].on { grid-template-columns: minmax(0, 1fr); gap: 14px }
+  .look { grid-template-columns: 92px minmax(0, 1fr) }
+  #preview { --d: 6px; --r: 20px } #preview .cap { font-size: 12.5px } #preview .cap > svg.icon { width: 26px }
+  #swatches { align-content: center; justify-content: flex-start; gap: 7px }
+  #swatches button { width: 24px; height: 24px }
+  .pad #pages.many button { padding-inline: 9px }
+  #moves button { font-size: 13px }
+}
 /* iPhone Duo's front screen: smaller keys, with room between them. */
 @media (max-width: 699px) and (max-height: 700px) {
-  .pad { padding: 17px; gap: 13px 12px }
-  .pad .key { --d: 5px; --r: 15px; aspect-ratio: 1.22 }
-  .pad .cap { padding: 7px 4px 6px 7px; font-size: 10.5px; letter-spacing: -.01em; white-space: nowrap }
-  .pad svg.icon { width: 19px }
+  .pad { --d: 5px; padding: 11px 13px 14px; gap: 8px }
+  .group button { width: 34px; height: 28px } #pill { height: 34px; padding-inline: 11px; font-size: 13px } #pill.playing i { width: 22px; height: 22px; border-radius: 7px }
+  .middle { min-height: 34px }
+  .pad .pills button, #done { padding: 5px 11px; font-size: 13px }
+  .page { gap: 10px }
+  .page .key { --r: 16px; aspect-ratio: 1.72 }
+  .page .cap { padding: 7px 6px 7px 9px; font-size: 12px; white-space: nowrap }
+  .page .cap > svg.icon { width: 21px }
+  .ring { inset: 4px } .ring rect { stroke-width: 3 }
+  [data-is=send] .key { aspect-ratio: 1 }
+  .cues { gap: 7px; margin-bottom: 26px } .cues button { font-size: 13.5px; padding: 4px 12px 4px 5px; gap: 6px } .cues i { width: 24px; height: 24px; font-size: 11px }
   .feels { grid-template-columns: 1fr; gap: 13px }
   .feels .key, .feels .key:last-child { --d: 6px; --r: 18px; aspect-ratio: auto; grid-column: auto }
   .feels .key .cap, .feels .key:last-child .cap { display: grid; grid-template-columns: 1fr 58px; align-items: center; gap: 1px 14px; padding: 10px 16px 8px; font-size: 13px; line-height: 1.25 }
