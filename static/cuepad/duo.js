@@ -5,7 +5,7 @@ const Duo = (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)')
   // One unit is half the screen's width.
   const SCREEN = [1, 704 / 1001], BEZEL = 0.03, W = 1 + BEZEL, H = SCREEN[1] + BEZEL, CORNER = 0.155, THICK = 0.075, ROUND = 0.03
-  const BEND = 0.11, FAR = 5.6, ROOM = 1.4
+  const BEND = 0.11, FAR = 5.6, ROOM = 1.25
   const rad = d => d * Math.PI / 180
   // How far each half is folded, then how the whole phone is held.
   const poses = {
@@ -147,11 +147,16 @@ const Duo = (() => {
     })
   }
 
-  function draw() {
-    const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 3)
-    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr)
-    if (!w || !h) return
+  /// Twice the page's pixels is plenty with smoothed edges; three times made phones fall behind.
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr)
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
+    draw()
+  }
+
+  function draw() {
+    const w = canvas.width, h = canvas.height
+    if (!w || !h) return
     gl.viewport(0, 0, w, h)
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.uniform1f(u.fold, now.fold); gl.uniform1f(u.size, now.size); gl.uniform1f(u.lift, now.y)
@@ -163,25 +168,26 @@ const Duo = (() => {
   }
 
   function step(time) {
-    const dt = Math.min((time - last) / 1000 || 0.016, 0.034), to = poses[pose]
+    // Late frames skip ahead rather than slowing the movement down.
+    const dt = last ? Math.min((time - last) / 1000, 0.1) : 0.016, parts = Math.ceil(dt / 0.004), to = poses[pose]
     last = time
     let moving = !!turn.held
     const spring = (at, v, target, pull, damp) => {
-      for (let i = 0; i < 4; i++) { v += (pull * (target - at) - damp * v) * dt / 4; at += v * dt / 4 }
+      for (let i = 0; i < parts; i++) { v += (pull * (target - at) - damp * v) * dt / parts; at += v * dt / parts }
       if (Math.abs(target - at) < 0.0004 && Math.abs(v) < 0.004) return [target, 0]
       moving = true
       return [at, v]
     }
     for (const k of keys) {
       if (still.matches) now[k] = to[k]
-      else [now[k], speed[k]] = spring(now[k], speed[k], to[k], 70, 13)
+      else [now[k], speed[k]] = spring(now[k], speed[k], to[k], 240, 26)
     }
     if (!turn.held) {
-      [turn.x, turn.vx] = spring(turn.x, turn.vx, 0, 60, 9);
-      [turn.y, turn.vy] = spring(turn.y, turn.vy, 0, 60, 9)
+      [turn.x, turn.vx] = spring(turn.x, turn.vx, 0, 150, 16);
+      [turn.y, turn.vy] = spring(turn.y, turn.vy, 0, 150, 16)
     }
     names.forEach((name, i) => {
-      const target = name === pose ? 1 : 0, gap = target - shown[i], most = still.matches ? 1 : dt / 0.18
+      const target = name === pose ? 1 : 0, gap = target - shown[i], most = still.matches ? 1 : dt / 0.12
       if (gap) { shown[i] += Math.max(-most, Math.min(most, gap)); moving = true }
     })
     draw()
@@ -193,7 +199,7 @@ const Duo = (() => {
   if (setup()) {
     canvas.addEventListener('webglcontextlost', e => e.preventDefault())
     canvas.addEventListener('webglcontextrestored', () => { setup(); draw() })
-    new ResizeObserver(draw).observe(canvas)
+    new ResizeObserver(resize).observe(canvas)
     // Drag to turn it; it springs back.
     const soft = v => 0.75 * Math.tanh(v / 0.75)
     stage.onpointerdown = e => { stage.setPointerCapture(e.pointerId); turn.held = { x: e.clientX, y: e.clientY, tx: turn.x, ty: turn.y }; turn.vx = turn.vy = 0; wake() }

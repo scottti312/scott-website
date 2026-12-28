@@ -390,12 +390,12 @@ function radios(group, change) {
   })
   Sea.before.push(dt => {
     if (Math.abs(target - state.fold) < 0.002) return
-    state.fold += (target - state.fold) * Math.min(dt * 6, 1)
+    state.fold += (target - state.fold) * Math.min(dt * 14, 1)
     Sea.wake()
   })
   new IntersectionObserver((e, watch) => {
-    if (e[0].isIntersecting) { watch.disconnect(); setTimeout(() => { if (stage.dataset.pose === 'open') pose('book') }, 700) }
-  }, { threshold: 0.8 }).observe(stage)
+    if (e[0].isIntersecting) { watch.disconnect(); setTimeout(() => { if (stage.dataset.pose === 'open') pose('book') }, 150) }
+  }, { threshold: 0.6 }).observe(stage)
 }
 
 // MARK: Pairing code

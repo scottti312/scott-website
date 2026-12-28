@@ -163,8 +163,8 @@ kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; borde
 #duo .pills { --on: #4CCB9A; margin-top: 40px }
 .stage { position: relative; width: min(860px, 100%, 78vh); aspect-ratio: 1001/704; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none }
 .stage:active { cursor: grabbing }
-/* Room for the phone to turn in. duo.js counts on it being 1.4 times as wide as the stage. */
-.stage canvas { position: absolute; left: -20%; top: -40%; width: 140%; height: 180%; pointer-events: none }
+/* Room for the phone to turn in. duo.js counts on it being 1.25 times as wide as the stage. */
+.stage canvas { position: absolute; left: -12.5%; top: -35%; width: 125%; height: 170%; pointer-events: none }
 .stage.plain { cursor: auto; background: url(duo-open.webp) center/contain no-repeat }
 .stage.plain[data-pose=book] { background-image: url(duo-book.webp) }
 .stage.plain[data-pose=laptop] { background-image: url(duo-laptop.webp) }
