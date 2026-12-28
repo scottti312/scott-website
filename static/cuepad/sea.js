@@ -122,7 +122,7 @@ const Sea = (() => {
   /// Where things are on the page. Asking the browser every frame is slow, so it is only asked when something changes size.
   const spots = new Map()
   let moved = true
-  const watch = new ResizeObserver(() => { moved = true; awake = Math.max(awake, 2) })
+  const watch = new ResizeObserver(() => { moved = true; awake = Math.max(awake, 2); ask() })
   for (const el of [document.body, ...sections.map(s => s.el), ...calm, ...bigs.map(b => b.el), digitsEl, knobEl, stageEl]) {
     spots.set(el, { left: 0, right: 0, top: 0, width: 0, height: 0 })
     watch.observe(el)
@@ -139,15 +139,19 @@ const Sea = (() => {
   const ruler = document.createElement('div')
   ruler.style.cssText = 'position:fixed;top:0;width:0;height:100vh;height:100lvh;visibility:hidden'
   document.body.append(ruler)
-  let strip = 0, sharp = Math.min(devicePixelRatio || 1, 2)
+  // `sharp` is the pixels wanted for each of the page's, `drawn` what there is. A canvas on a big, sharp screen would have
+  // some 17 million, each smoothed, which no graphics chip draws in time, so there is a limit. Laptops and phones are under it.
+  const MOST = 9e6
+  let strip = 0, sharp = Math.min(devicePixelRatio || 1, 2), drawn = sharp
   function resize() {
     const w = document.documentElement.clientWidth, h = ruler.offsetHeight || innerHeight
     if (w === W && h === HT) return
     W = w; HT = h
     moved = true
+    drawn = Math.min(sharp, Math.max(Math.sqrt(MOST / (W * (HT + MARGIN * 2))), 1))
     for (const { canvas, gl } of panes) {
       canvas.style.height = HT + MARGIN * 2 + 'px'
-      canvas.width = Math.round(W * sharp); canvas.height = Math.round((HT + MARGIN * 2) * sharp)
+      canvas.width = Math.round(W * drawn); canvas.height = Math.round((HT + MARGIN * 2) * drawn)
       gl?.viewport(0, 0, canvas.width, canvas.height)
     }
     // iPhone Duo's side bar covers a strip the page can't draw in.
@@ -168,9 +172,9 @@ const Sea = (() => {
     if (pace.frames < 90) return
     const late = pace.slow / pace.frames
     pace.frames = pace.slow = 0
-    if (pace.before && late > pace.before * 0.6) { sharp = pace.from; pace.settled = true } else if (late > 0.3 && sharp > 1.25) {
+    if (pace.before && late > pace.before * 0.6) { sharp = pace.from; pace.settled = true } else if (late > 0.3 && drawn > 1.25) {
       pace.before = late; pace.from = sharp
-      sharp = Math.max(sharp * 0.75, 1.25)
+      sharp = Math.max(drawn * 0.75, 1.25)
     } else { pace.before = 0; return }
     W = 0
   }
@@ -330,18 +334,31 @@ const Sea = (() => {
   // MARK: Every frame
   const HALF = 0.45, RADIUS = 0.24
   const top = [0, 0, 0], side = [0, 0, 0], bg = [0, 0, 0], plainTop = [0, 0, 0], plainSide = [0, 0, 0]
-  let last = 0, awake = 60, born = 0, lastY = -1, lastMiddle = null, theme = '', themed = 0, tick = 1, speed = 0, resting = true
+  let last = 0, awake = 60, born = 0, lastY = -1, lastMiddle = null, theme = '', themed = 0, tick = 1, speed = 0, steady = false
+  let started = false, asked = false, stepped = 0
   const before = [], rects = []
 
-  function frame(now) {
+  /// Frames stop when nothing moves, so whatever sets something moving has to ask for one.
+  function ask() {
+    if (asked || !started) return
+    asked = true
     requestAnimationFrame(frame)
+  }
+
+  function frame(now) {
+    asked = false
+    const since = Math.min((now - stepped) / 1000, 0.034)
+    stepped = now
+    before.forEach(f => f(since))
+    // 60 frames a second or a little more is plenty, however fast the screen. The slow swell alone looks the same at 30.
+    const lively = awake > 0 || scrollY !== lastY || ripples.length > 0 || pointer.moved
+    if (now - last < (lively ? 10.5 : 30)) return ask()
     resize()
     // Everything is read before anything is written, so the browser never has to lay the page out twice.
     const scrolled = scrollY
     if (moved) measure(scrolled)
     const gap = now - last, dt = Math.min((now - last) / 1000 || 0.016, 0.034)
     last = now
-    before.forEach(f => f(dt))
 
     // Where the page is: `from` turning into `to`.
     let at = 0, t = 0
@@ -352,16 +369,19 @@ const Sea = (() => {
       if (p > 0) { at = p === 1 ? i : i - 1; t = p === 1 ? 0 : p }
     }
     const from = sections[at].kind, to = t ? sections[at + 1].kind : from
-    const moving = (from.moves || to.moves || (state.music > 0.01 && (from === kinds.try || to === kinds.try))) && !still.matches
+    const music = state.music > 0.01 && (from === kinds.try || to === kinds.try) && !still.matches
+    const moving = music || ((from.moves || to.moves) && !still.matches)
     const dy = lastY < 0 ? 0 : scrolled - lastY
     speed = Math.max(Math.abs(dy), speed * 0.9)
-    if (scrolled !== lastY || moving || ripples.length || pointer.moved || born < 3) awake = 40
+    if (scrolled !== lastY || music || ripples.length || pointer.moved || born < 3) awake = 40
     lastY = scrolled; pointer.moved = false
-    if (awake <= 0 || document.hidden) { resting = true; return }
-    if (!resting) keepPace(gap)
-    resting = false
+    if (awake <= 0 && !moving) { steady = false; return }
+    ask()
+    // Only frames that were meant to follow straight on say anything about the pace.
+    if (steady && awake > 0) keepPace(gap)
+    steady = awake > 0
     // Finish handing over to the next canvas before resting.
-    if (!warming || awake > 1) awake--
+    if (awake > 0 && (!warming || awake > 1)) awake--
     if (moving) time += dt
     born += dt
 
@@ -545,12 +565,14 @@ const Sea = (() => {
 
   /// A wave from a point on the screen.
   function ripple(sx, sy, power = 1, hex) {
-    awake = 60
+    wake()
     if (still.matches) return
     const g = ground(sx, sy, {}, 0.5)
     ripples.push({ x: g.x, z: g.z, age: 0, power, color: hex && rgb(hex), deep: hex && rgb(hex).map(v => 0.72 * v ** 1.5) })
     if (ripples.length > 7) ripples.shift()
   }
+
+  function wake() { awake = 60; ask() }
 
   function start() {
     if (working) panes.forEach(setUp)
@@ -559,10 +581,14 @@ const Sea = (() => {
     resize()
     for (const pane of panes) {
       pane.canvas.addEventListener('webglcontextlost', e => e.preventDefault())
-      pane.canvas.addEventListener('webglcontextrestored', () => { setUp(pane); W = 0 })
+      pane.canvas.addEventListener('webglcontextrestored', () => { setUp(pane); W = 0; wake() })
     }
-    requestAnimationFrame(frame)
+    started = true
+    addEventListener('scroll', ask, { passive: true })
+    addEventListener('resize', ask)
+    still.addEventListener('change', wake)
+    ask()
   }
 
-  return { flat: !working, state, ripple, start, bigs, pointer, before, still, clamp, layCode, wake: () => { awake = 60 } }
+  return { flat: !working, state, ripple, start, bigs, pointer, before, still, clamp, layCode, ask, wake }
 })()

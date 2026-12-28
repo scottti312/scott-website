@@ -144,22 +144,27 @@ bigs.forEach((big, i) => {
         const r = big.el.getBoundingClientRect()
         Sea.ripple(r.left + r.width / 2, r.top + r.height * 0.65, 1.5)
       })
+      Sea.wake()
     }, i ? 450 : 1150)
   }, { threshold: 0.4 }).observe(big.el)
 })
+/// The field only needs drawing again if the pointer is on it, or just left.
+const nudge = () => { pointer.moved = true; Sea.ask() }
 addEventListener('pointermove', e => {
-  const over = e.target.closest?.('.key, .big, .knob, .surface, .mac, .pad, .stage, .pills')
+  const was = pointer.on, over = e.target.closest?.('.key, .big, .knob, .surface, .mac, .pad, .stage, .pills')
   pointer.on = e.pointerType === 'mouse' && !over
-  pointer.x = e.clientX; pointer.y = e.clientY; pointer.moved = true
+  pointer.x = e.clientX; pointer.y = e.clientY
+  if (was || pointer.on) nudge()
 })
-document.documentElement.addEventListener('pointerleave', () => { pointer.on = false; pointer.moved = true })
+document.documentElement.addEventListener('pointerleave', () => { pointer.on = false; nudge() })
 addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse' || e.button || e.target.closest('a, button, .knob, .surface, .mac, .pad, .stage, h1, h2, p, dl')) return
-  pointer.down = pointer.moved = true
+  pointer.down = true
+  nudge()
   Sound.play('thock')
   Sea.ripple(e.clientX, e.clientY, 1)
 })
-addEventListener('pointerup', () => { if (pointer.down) Sound.play('thock', true); pointer.down = false; pointer.moved = true })
+addEventListener('pointerup', () => { if (!pointer.down) return; Sound.play('thock', true); pointer.down = false; nudge() })
 
 // MARK: Key colours
 const tints = {
@@ -227,7 +232,12 @@ function dial(knob, turned) {
     if (by) { e.preventDefault(); turn(by * 0.3) }
   }
   // Holding still before letting go stops the spin.
-  Sea.before.push(() => { spin *= held ? 0.8 : 0.95; if (!held && Math.abs(spin) > 0.002) turn(spin) })
+  Sea.before.push(dt => {
+    // `spin` is for a 60th of a second, whatever the screen's own pace.
+    const frames = dt * 60
+    spin *= (held ? 0.8 : 0.95) ** frames
+    if (!held && Math.abs(spin) > 0.002) turn(spin * frames)
+  })
   return {
     stop() { spin = 0 },
     point(to) { angle = to; mark.style.rotate = to + 'rad' },
@@ -269,6 +279,7 @@ function dial(knob, turned) {
     visible = e[0].isIntersecting
     cursor.classList.toggle('on', visible)
     if (!visible) state.ball = null
+    Sea.wake()
     // A first flick, to show what it does.
     if (visible && !surface.classList.contains('used') && !still.matches) { vx = innerWidth * 1.15; vy = innerHeight * 0.1 }
   }, { threshold: 0.55 }).observe(section)
