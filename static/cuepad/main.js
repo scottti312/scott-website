@@ -85,7 +85,6 @@ const Sound = (() => {
   const output = () => { context ??= new (window.AudioContext || window.webkitAudioContext)(); context.resume(); return context }
   return { play, output, get on() { return on }, set(value) {
     on = value
-    Tune.level()
     $('sound').setAttribute('aria-pressed', on)
     setIcon($('sound'), on ? 'volume' : 'mute')
   } }

@@ -25,67 +25,27 @@ Object.assign(icons, {
   split: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M12 4v16"/>',
 })
 
-/// Three little tunes on plucked strings, worked out like the key sounds: a burst of noise going round a damped string.
+/// The music player. It's silent: the owner had its tunes removed. A playing song only sends its beat through the keys behind.
 const Tune = (() => {
   const songs = [
-    { name: 'Key of C', color: '#F083BB', step: .21, root: 261.63, notes: [0, null, 4, 7, 12, null, 7, 4, 9, null, 7, 4, 2, null, 4, null], bass: [-12, null, null, null, -5, null, null, null, -3, null, null, null, -5, null, null, null] },
-    { name: 'Cupid’s Shuffle Key', color: '#FFC93C', step: .17, root: 220, notes: [0, 3, 7, null, 10, 7, 12, null, 10, 7, 5, 3, 5, null, 3, null], bass: [-12, null, null, -12, null, null, -5, null, -7, null, null, -7, null, null, -5, null] },
-    { name: 'Return Waltz', color: '#4CCB9A', step: .24, root: 293.66, notes: [7, null, 4, 9, null, 4, 11, null, 7, 12, 11, 7], bass: [-12, null, null, -7, null, null, -5, null, null, -12, null, null] },
+    { name: 'Key of C', color: '#F083BB', beat: 840 },
+    { name: 'Cupid’s Shuffle Key', color: '#FFC93C', beat: 680 },
+    { name: 'Return Waltz', color: '#4CCB9A', beat: 960 },
   ]
-  const strings = {}
-  let changed = () => {}, index = 0, playing = false, muted = false, volume = 0.6, gain, timer, step = 0, due = 0
-  function pluck(frequency, at, strength) {
-    const context = Sound.output(), rate = context.sampleRate, period = Math.round(rate / frequency - 0.5)
-    const buffer = strings[period] ??= (() => {
-      const made = context.createBuffer(1, rate * 1.5 | 0, rate), data = made.getChannelData(0)
-      let soft = 0, peak = 0
-      // Softened noise is a fingertip; raw noise would be a harsh pick.
-      for (let i = 0; i < period; i++) data[i] = soft += 0.35 * (Math.random() * 2 - 1 - soft)
-      for (let i = period + 1; i < data.length; i++) data[i] = 0.497 * (data[i - period] + data[i - period - 1])
-      for (const v of data) peak = Math.max(peak, Math.abs(v))
-      for (let i = 0; i < data.length; i++) data[i] *= Math.min(1, (data.length - i) / 2000) / peak
-      return made
-    })()
-    const source = context.createBufferSource(), level = context.createGain()
-    source.buffer = buffer; source.playbackRate.value = frequency * (period + 0.5) / rate
-    level.gain.value = strength
-    source.connect(level).connect(gain)
-    source.start(at)
-  }
+  let changed = () => {}, index = 0, playing = false, muted = false, volume = 0.6, timer
   function level() {
-    const loud = Sound.on && !muted ? volume : 0
-    if (gain) gain.gain.setTargetAtTime(loud * loud * 0.28, gain.context.currentTime, 0.03)
     state.music = playing && !muted ? volume : 0
     Sea.wake()
   }
-  function ahead() {
-    const context = Sound.output(), song = songs[index]
-    // After a pause of the timers, carry on from now rather than rushing to catch up.
-    if (due < context.currentTime) due = context.currentTime + 0.05
-    while (due < context.currentTime + 0.25) {
-      const n = step % song.notes.length, note = song.notes[n], bass = song.bass[n]
-      if (note !== null) pluck(song.root * 2 ** (note / 12), due, 0.7)
-      if (bass !== null) {
-        pluck(song.root * 2 ** (bass / 12), due, 0.9)
-        setTimeout(() => {
-          if (!playing || muted) return
-          const r = document.querySelector('.disc').getBoundingClientRect()
-          if (r.width) Sea.ripple(r.left + r.width / 2, r.top + r.height / 2, 0.3 + volume * 0.5, song.color)
-        }, (due - context.currentTime) * 1000)
-      }
-      step++; due += song.step
-    }
+  function beat() {
+    if (muted) return
+    const r = document.querySelector('.disc').getBoundingClientRect()
+    if (r.width) Sea.ripple(r.left + r.width / 2, r.top + r.height / 2, 0.3 + volume * 0.5, songs[index].color)
   }
   function play(on) {
     playing = on
     clearInterval(timer)
-    if (on) {
-      const context = Sound.output()
-      if (!gain) { gain = context.createGain(); gain.gain.value = 0; gain.connect(context.destination) }
-      step = 0; due = 0
-      timer = setInterval(ahead, 60)
-      ahead()
-    }
+    if (on) { timer = setInterval(beat, songs[index].beat); beat() }
     level()
     show()
   }
