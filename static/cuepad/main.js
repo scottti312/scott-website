@@ -335,6 +335,7 @@ function radios(group, change) {
 {
   const surface = $('surface'), cursor = $('cursor'), section = $('track')
   // Within the section, so the pointer scrolls with it.
+  let drawn = ''
   let x = innerWidth * 0.06, y = section.offsetHeight * 0.84, vx = 0, vy = 0, held = false, last, visible = false
   new IntersectionObserver(e => {
     visible = e[0].isIntersecting
@@ -373,7 +374,8 @@ function radios(group, change) {
       Sea.wake()
     }
     state.ball = { x, y: y + section.getBoundingClientRect().top }
-    cursor.style.transform = `translate(${x}px, ${y}px)`
+    const spot = `translate3d(${x}px, ${y}px, 0)`
+    if (spot !== drawn) cursor.style.transform = drawn = spot
   })
 }
 

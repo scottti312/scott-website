@@ -22,10 +22,11 @@ const Sea = (() => {
   /// What the rest of the page can change.
   const state = { volume: 0.45, scroll: 0, zoom: 1, ball: null, code: '482913', fold: 0, foldAcross: true, music: 0 }
 
-  /// How far a canvas reaches past the screen, above and below, and how far the page may scroll before the next takes over.
-  const MARGIN = 300, TURN = 110
+  /// How far a canvas reaches past the screen, above and below.
+  const MARGIN = 300
   const N = 72, COUNT = N * N
-  const seen = new Uint8Array(COUNT), H = new Float32Array(COUNT), V = new Float32Array(COUNT)
+  /// The last frame each key was drawn in.
+  const seen = new Uint32Array(COUNT), H = new Float32Array(COUNT), V = new Float32Array(COUNT)
   const LIT = new Float32Array(COUNT), R = new Float32Array(COUNT)
   for (let i = 0; i < COUNT; i++) {
     R[i] = Math.abs(Math.sin(i * 127.1) * 43758.5453) % 1
@@ -51,7 +52,7 @@ const Sea = (() => {
     dial: { bg: '#F9C64E', top: '#F9C64E', side: '#C08713', cam: { yaw: -0.5, pitch: 0.72, cells: 26 },
       shape(x, z, sx, sy) {
         // Rings of sound around the dial.
-        const d = Math.hypot(x - centre.x, z - centre.z), wave = 0.5 + 0.5 * Math.sin(d * 0.85 - state.scroll)
+        const d = Math.sqrt((x - centre.x) ** 2 + (z - centre.z) ** 2), wave = 0.5 + 0.5 * Math.sin(d * 0.85 - state.scroll)
         out.h = 0.12 + state.volume * 3.4 * wave * wave * smooth(24, 5, d)
         const p = smooth(0.35, 0.8, wave) * smooth(0.04, 0.4, state.volume)
         if (p > 0) { out.top = pinkTop; out.side = pinkSide; out.mix = p }
@@ -60,7 +61,7 @@ const Sea = (() => {
       shape(x, z) {
         out.h = 0.55
         if (state.ball) {
-          const d = Math.hypot(x - ball.x, z - ball.z)
+          const d = Math.sqrt((x - ball.x) ** 2 + (z - ball.z) ** 2)
           out.h += 1.5 * Math.exp(-((d - 2.6) ** 2) / 1.1) - 0.5 * Math.exp(-d * d / 2)
           if (d < 1.1) out.lit = 1
         }
@@ -77,7 +78,7 @@ const Sea = (() => {
       shape(x, z) { out.h = 0.5 + 0.35 * Math.sin(x * 0.45 - z * 0.3) } },
     private: { bg: '#0C0C10', top: '#1D1D25', side: '#111116', cam: { yaw: 0, pitch: 1.08, cells: 0 },
       shape(x, z) {
-        const digit = pixels.get((x - code.x) + ',' + (z - code.z))
+        const digit = pixels.get((x - code.x) * 1024 + z - code.z)
         out.h = 0.3
         if (digit !== undefined) { out.h = 0.8; out.keep = true; out.top = lights[digit]; out.side = lightSides[digit]; out.mix = 1 }
       } },
@@ -101,7 +102,7 @@ const Sea = (() => {
       const left = twoRows ? (d % 3) * 4 - 5 : d * 4 + (d > 2 ? 1 : 0) - 12
       const top = twoRows ? (d < 3 ? -6 : 1) : -2
       for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
-        if (glyphs[state.code[d]][r] >> (2 - c) & 1) pixels.set((left + c) + ',' + (top + r), d)
+        if (glyphs[state.code[d]][r] >> (2 - c) & 1) pixels.set((left + c) * 1024 + top + r, d)
       }
     }
   }
@@ -118,19 +119,35 @@ const Sea = (() => {
   const pointer = { x: -1e4, y: -1e4, gx: 1e4, gz: 1e4, on: false }
   const ripples = []
 
+  /// Where things are on the page. Asking the browser every frame is slow, so it is only asked when something changes size.
+  const spots = new Map()
+  let moved = true
+  const watch = new ResizeObserver(() => { moved = true; awake = Math.max(awake, 2) })
+  for (const el of [document.body, ...sections.map(s => s.el), ...calm, ...bigs.map(b => b.el), digitsEl, knobEl, stageEl]) {
+    spots.set(el, { left: 0, right: 0, top: 0, width: 0, height: 0 })
+    watch.observe(el)
+  }
+  function measure(scrolled) {
+    moved = false
+    for (const [el, spot] of spots) {
+      const r = el.getBoundingClientRect()
+      spot.left = r.left; spot.right = r.right; spot.top = r.top + scrolled; spot.width = r.width; spot.height = r.height
+    }
+  }
+
   // As tall as the screen with the browser's bars away, so that showing and hiding them changes nothing here.
   const ruler = document.createElement('div')
   ruler.style.cssText = 'position:fixed;top:0;width:0;height:100vh;height:100lvh;visibility:hidden'
   document.body.append(ruler)
-  let strip = 0
+  let strip = 0, sharp = Math.min(devicePixelRatio || 1, 2)
   function resize() {
     const w = document.documentElement.clientWidth, h = ruler.offsetHeight || innerHeight
     if (w === W && h === HT) return
-    const dpr = Math.min(devicePixelRatio || 1, 2)
     W = w; HT = h
+    moved = true
     for (const { canvas, gl } of panes) {
       canvas.style.height = HT + MARGIN * 2 + 'px'
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round((HT + MARGIN * 2) * dpr)
+      canvas.width = Math.round(W * sharp); canvas.height = Math.round((HT + MARGIN * 2) * sharp)
       gl?.viewport(0, 0, canvas.width, canvas.height)
     }
     // iPhone Duo's side bar covers a strip the page can't draw in.
@@ -139,6 +156,23 @@ const Sea = (() => {
     seen.fill(0)
     layCode()
     awake = 60
+  }
+
+  // If frames keep coming late, draw with fewer pixels. If that doesn't help (Low Power Mode holds every page to
+  // 30 frames a second), the pixels weren't to blame, so go back and leave it.
+  const pace = { frames: 0, slow: 0, before: 0, settled: false }
+  function keepPace(gap) {
+    if (pace.settled || born < 2 || gap > 200) return
+    pace.frames++
+    if (gap > 22) pace.slow++
+    if (pace.frames < 90) return
+    const late = pace.slow / pace.frames
+    pace.frames = pace.slow = 0
+    if (pace.before && late > pace.before * 0.6) { sharp = pace.from; pace.settled = true } else if (late > 0.3 && sharp > 1.25) {
+      pace.before = late; pace.from = sharp
+      sharp = Math.max(sharp * 0.75, 1.25)
+    } else { pace.before = 0; return }
+    W = 0
   }
 
   /// The ground under a point on the screen, for something `y` above it.
@@ -157,7 +191,8 @@ const Sea = (() => {
   }
 
   // MARK: Drawing
-  const FLOATS = 16, data = new Float32Array((COUNT + 40) * FLOATS)
+  const FLOATS = 16, BIG = 40, data = new Float32Array((COUNT + BIG) * FLOATS)
+  /// The big keys and their arrows take the first places in `data`, up to BIG. The field comes after.
   let used = 0
   function put(x, y, z, h, hx, hz, r, rot, top, lit, side, lip) {
     let o = used++ * FLOATS
@@ -167,7 +202,6 @@ const Sea = (() => {
     data[o++] = side[0]; data[o++] = side[1]; data[o++] = side[2]; data[o] = lip
   }
 
-  let vertices
   function setUp(pane) {
     const { gl } = pane
     const shader = (type, text) => {
@@ -219,43 +253,51 @@ const Sea = (() => {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
     const uniforms = Object.fromEntries(['view', 'place', 'size'].map(u => [u, gl.getUniformLocation(program, u)]))
 
-    const ring = [], mesh = [], steps = 7
-    ;[[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([a, b], q) => {
-      for (let i = 0; i <= steps; i++) {
-        const t = (q + i / steps) * Math.PI / 2
-        ring.push([a, b, Math.cos(t), Math.sin(t)])
-      }
-    })
-    ring.forEach((a, i) => {
-      const b = ring[(i + 1) % ring.length]
-      mesh.push(0, 0, 0, 0, 1, ...a, 1, ...b, 1)
-      // The top of the side is a hair under 1, so the shader can tell it from the cap.
-      mesh.push(...a, 0.998, ...a, 0, ...b, 0, ...a, 0.998, ...b, 0, ...b, 0.998)
-    })
-    vertices = mesh.length / 5
-    gl.bindVertexArray(gl.createVertexArray())
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0)
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 20, 8)
     const buffer = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
-    for (let i = 0; i < 4; i++) {
-      gl.enableVertexAttribArray(2 + i)
-      gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, FLOATS * 4, i * 16)
-      gl.vertexAttribDivisor(2 + i, 1)
+    /// A key with corners of so many steps: a ring for the cap, and one each for the top and bottom of the side.
+    const shape = (steps, first) => {
+      const mesh = [], order = [], n = 4 * (steps + 1)
+      for (const z of [1, 0.998, 0]) [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([a, b], q) => {
+        for (let i = 0; i <= steps; i++) {
+          const t = (q + i / steps) * Math.PI / 2
+          // The top of the side is a hair under 1, so the shader can tell it from the cap.
+          mesh.push(a, b, Math.cos(t), Math.sin(t), z)
+        }
+      })
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n
+        if (i > 1) order.push(0, i - 1, i)
+        order.push(n + i, 2 * n + i, 2 * n + j, n + i, 2 * n + j, n + j)
+      }
+      const array = gl.createVertexArray()
+      gl.bindVertexArray(array)
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW)
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0)
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 20, 8)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(order), gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+      for (let i = 0; i < 4; i++) {
+        gl.enableVertexAttribArray(2 + i)
+        gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, FLOATS * 4, (first * FLOATS + i * 4) * 4)
+        gl.vertexAttribDivisor(2 + i, 1)
+      }
+      return { array, count: order.length }
     }
+    const large = shape(7, 0), small = shape(5, BIG)
     gl.enable(gl.DEPTH_TEST)
     gl.useProgram(program)
-    Object.assign(pane, { uniforms, buffer })
+    Object.assign(pane, { uniforms, large, small })
   }
 
   // MARK: Big key and arrow, straight from the icon
   const white = [1, 1, 1], whiteSide = rgb('#FFB3C6'), gold = rgb('#FFC93C'), goldSide = rgb('#C4871A')
-  function placeBig(big, dt) {
-    const r = big.el.getBoundingClientRect()
-    big.on = r.bottom > -300 && r.top < HT + 300
+  function placeBig(big, dt, scrolled) {
+    const r = spots.get(big.el), y = r.top - scrolled
+    big.on = y + r.height > -300 && y < HT + 300
     if (!big.on) return
     big.q = r.width / cam.s / 3.05
     const q = big.q, rest = q * 0.95
@@ -264,7 +306,7 @@ const Sea = (() => {
     big.v += (420 * (target - big.k) - 24 * big.v) * dt
     big.k += big.v * dt
     big.h = big.k * q
-    ground(r.left + r.width / 2, r.top + r.height / 2, big, rest * 0.75)
+    ground(r.left + r.width / 2, y + r.height / 2, big, rest * 0.75)
     big.slide = still.matches ? 0 : (1 - big.arrow) * 34
     // It bends the arrow's height with it, as if they were one thing.
     big.ay = big.h * 0.32
@@ -287,30 +329,37 @@ const Sea = (() => {
 
   // MARK: Every frame
   const HALF = 0.45, RADIUS = 0.24
-  const top = [0, 0, 0], side = [0, 0, 0], bg = [0, 0, 0]
-  let last = 0, awake = 60, born = 0, lastY = -1, lastMiddle = null, theme = ''
+  const top = [0, 0, 0], side = [0, 0, 0], bg = [0, 0, 0], plainTop = [0, 0, 0], plainSide = [0, 0, 0]
+  let last = 0, awake = 60, born = 0, lastY = -1, lastMiddle = null, theme = '', themed = 0, tick = 1, speed = 0, resting = true
   const before = [], rects = []
 
   function frame(now) {
     requestAnimationFrame(frame)
     resize()
-    const dt = Math.min((now - last) / 1000 || 0.016, 0.034)
+    // Everything is read before anything is written, so the browser never has to lay the page out twice.
+    const scrolled = scrollY
+    if (moved) measure(scrolled)
+    const gap = now - last, dt = Math.min((now - last) / 1000 || 0.016, 0.034)
     last = now
     before.forEach(f => f(dt))
 
     // Where the page is: `from` turning into `to`.
     let at = 0, t = 0
     for (let i = 1; i < sections.length; i++) {
-      const y = sections[i].el.getBoundingClientRect().top / HT
+      const y = (spots.get(sections[i].el).top - scrolled) / HT
       const early = sections[i].kind === kinds.private ? 0.22 : 0
       const p = smooth(0.82 + early, 0.3 + early, y)
       if (p > 0) { at = p === 1 ? i : i - 1; t = p === 1 ? 0 : p }
     }
     const from = sections[at].kind, to = t ? sections[at + 1].kind : from
     const moving = (from.moves || to.moves || (state.music > 0.01 && (from === kinds.try || to === kinds.try))) && !still.matches
-    if (scrollY !== lastY || moving || ripples.length || pointer.moved || born < 3) awake = 40
-    lastY = scrollY; pointer.moved = false
-    if (awake <= 0 || document.hidden) return
+    const dy = lastY < 0 ? 0 : scrolled - lastY
+    speed = Math.max(Math.abs(dy), speed * 0.9)
+    if (scrolled !== lastY || moving || ripples.length || pointer.moved || born < 3) awake = 40
+    lastY = scrolled; pointer.moved = false
+    if (awake <= 0 || document.hidden) { resting = true; return }
+    if (!resting) keepPace(gap)
+    resting = false
     // Finish handing over to the next canvas before resting.
     if (!warming || awake > 1) awake--
     if (moving) time += dt
@@ -320,21 +369,22 @@ const Sea = (() => {
     for (const k of ['yaw', 'pitch', 's']) cam[k] = mix(a[k], b[k], t)
     cam.cx = W / 2; cam.cy = HT / 2
     cam.cos = Math.cos(cam.yaw); cam.sin = Math.sin(cam.yaw); cam.cp = Math.cos(cam.pitch); cam.sp = Math.sin(cam.pitch)
-    const scrolled = scrollY, middleY = scrolled + HT / 2, by = (middleY - (lastMiddle ?? middleY)) / (cam.s * cam.sp)
+    const middleY = scrolled + HT / 2, by = (middleY - (lastMiddle ?? middleY)) / (cam.s * cam.sp)
     lastMiddle = middleY
     focus.x += by * cam.sin; focus.z += by * cam.cos
     const dark = from === kinds.private ? 1 - t : to === kinds.private ? t : 0
     if (dark) {
       // Slide the field so that whole keys land where the code goes.
-      const r = digitsEl.getBoundingClientRect(), g = ground(r.left + r.width / 2, r.top + r.height / 2, {}, 0.4)
+      const r = spots.get(digitsEl), g = ground(r.left + r.width / 2, r.top - scrolled + r.height / 2, {}, 0.4)
       code.x = Math.round(g.x - middle.x); code.z = Math.round(g.z - middle.z)
       focus.x -= (g.x - middle.x - code.x) * dark; focus.z -= (g.z - middle.z - code.z) * dark
     }
-    turn(scrolled, by)
+    turn(scrolled, dy)
     for (let i = 0; i < 3; i++) bg[i] = mix(from.bgC[i], to.bgC[i], t)
     const css = `rgb(${bg.map(v => Math.round(v * 255))})`
-    if (css !== theme) {
-      theme = css
+    // Behind the canvases, so only seen past the ends of the page. Painting it is slow, so not on every frame of a change.
+    if (css !== theme && (!t || now - themed > 120)) {
+      theme = css; themed = now
       document.documentElement.style.backgroundColor = css
       if (!t) document.querySelector('meta[name=theme-color]').content = css
       // Text still on screen from the section before stays readable as the page turns dark.
@@ -344,106 +394,128 @@ const Sea = (() => {
 
     rects.length = 0
     for (const el of calm) {
-      const r = el.getBoundingClientRect()
+      const r = spots.get(el), y = r.top - scrolled
       // Nothing pokes up in the narrow strip between text and the edge of the screen.
-      if (r.bottom > -100 && r.top < HT + 100) rects.push({ left: r.left < W * 0.09 ? -1e4 : r.left, right: r.right > W * 0.91 ? 1e4 : r.right, top: r.top, bottom: r.bottom })
+      if (y + r.height > -MARGIN && y < HT + MARGIN) rects.push({ left: r.left < W * 0.09 ? -1e4 : r.left, right: r.right > W * 0.91 ? 1e4 : r.right, top: y, bottom: y + r.height })
     }
-    const k = knobEl.getBoundingClientRect()
-    ground(k.left + k.width / 2, k.top + k.height / 2, centre)
-    const s = stageEl.getBoundingClientRect()
-    ground(s.left + s.width / 2, s.top + s.height / 2, fold)
+    const k = spots.get(knobEl)
+    ground(k.left + k.width / 2, k.top - scrolled + k.height / 2, centre)
+    const s = spots.get(stageEl)
+    ground(s.left + s.width / 2, s.top - scrolled + s.height / 2, fold)
     if (state.ball) ground(state.ball.x, state.ball.y, ball, 0.5)
     if (pointer.on) { const g = ground(pointer.x, pointer.y, {}, 0.7); pointer.gx = g.x; pointer.gz = g.z } else pointer.gx = 1e4
-    for (const big of bigs) placeBig(big, dt)
+    for (const big of bigs) placeBig(big, dt, scrolled)
     for (let i = ripples.length; i--;) if ((ripples[i].age += dt) > 2.6) ripples.splice(i, 1)
 
     used = 0
+    bigs.forEach(drawBig)
+    const bigCount = used
+    used = BIG
+    for (let c = 0; c < 3; c++) { plainTop[c] = mix(from.topC[c], to.topC[c], t); plainSide[c] = mix(from.sideC[c], to.sideC[c], t) }
     const reach = cam.s * 2.4, fall = Math.pow(0.12, dt), tall = cam.cp * cam.s
-    for (let i = 0; i < COUNT; i++) {
-      // The field never ends: keys that leave on one side come back on the other.
-      const u = i % N, v = Math.floor(i / N)
-      const x = u + N * Math.round((focus.x - u) / N), z = v + N * Math.round((focus.z - v) / N)
-      const fx = x - focus.x, fz = z - focus.z
-      const rx = fx * cam.cos - fz * cam.sin, rz = fx * cam.sin + fz * cam.cos
-      const sx = cam.cx + cam.s * rx, sy = cam.cy + cam.s * rz * cam.sp
-      if (sx < -cam.s || sx > W + cam.s || sy < -MARGIN - TURN - cam.s || sy > HT + MARGIN + TURN + cam.s * 4) { seen[i] = 0; continue }
-
-      out.i = i; out.keep = false; out.lit = 0; out.top = null; out.mix = 0
-      from.shape(x, z, sx, sy)
-      let h = out.h, lit = out.lit
-      for (let c = 0; c < 3; c++) {
-        top[c] = out.top ? mix(from.topC[c], out.top[c], out.mix) : from.topC[c]
-        side[c] = out.top ? mix(from.sideC[c], out.side[c], out.mix) : from.sideC[c]
-      }
-      if (t) {
-        out.lit = 0; out.top = null; out.mix = 0
-        to.shape(x, z, sx, sy)
-        h = mix(h, out.h, t); lit = mix(lit, out.lit, t)
-        for (let c = 0; c < 3; c++) {
-          top[c] = mix(top[c], out.top ? mix(to.topC[c], out.top[c], out.mix) : to.topC[c], t)
-          side[c] = mix(side[c], out.top ? mix(to.sideC[c], out.side[c], out.mix) : to.sideC[c], t)
+    // Only the keys on the screen, and as far past it as the page could scroll before the next frame shows.
+    const spare = 140 + speed * 5
+    const first = Math.max(-spare, (warming ? Math.min(front.at, back.at) : front.at) - MARGIN - scrolled)
+    const end = Math.min(HT + spare, (warming ? Math.max(front.at, back.at) : front.at) + MARGIN + HT - scrolled)
+    const x0 = -cam.cx / cam.s - 1, x1 = (W - cam.cx) / cam.s + 1
+    const z0 = ((first - cam.cy) / cam.s - 1) / cam.sp, z1 = ((end - cam.cy) / cam.s + 4) / cam.sp
+    const previous = tick++
+    for (let z = Math.ceil(focus.z - N / 2), zEnd = z + N; z < zEnd; z++) {
+      // The part of this row that is in view.
+      const fz = z - focus.z
+      let lo = -N / 2, hi = N / 2 - 1e-6
+      for (const [k, a, b] of [[cam.cos, x0 + fz * cam.sin, x1 + fz * cam.sin], [cam.sin, z0 - fz * cam.cos, z1 - fz * cam.cos]]) {
+        if (Math.abs(k) < 1e-6) { if (a > 0 || b < 0) hi = -Infinity } else {
+          lo = Math.max(lo, Math.min(a / k, b / k)); hi = Math.min(hi, Math.max(a / k, b / k))
         }
       }
+      const row = ((z % N) + N) % N * N
+      for (let x = Math.ceil(focus.x + lo), xEnd = focus.x + hi; x <= xEnd; x++) {
+        // The field never ends: keys that leave on one side come back on the other.
+        const i = row + ((x % N) + N) % N, fx = x - focus.x
+        const sx = cam.cx + cam.s * (fx * cam.cos - fz * cam.sin), sy = cam.cy + cam.s * (fx * cam.sin + fz * cam.cos) * cam.sp
 
-      for (const w of ripples) {
-        const d = Math.hypot(x - w.x, z - w.z), e = d - w.age * 13
-        if (e > 3 || e < -5) continue
-        const f = w.power * Math.exp(-e * e / 2.2) / (1 + d * 0.09) * (1 - w.age / 2.6)
-        h += f * 1.5
-        if (w.color) { const m = Math.min(f * 1.3, 1); for (let c = 0; c < 3; c++) { top[c] = mix(top[c], w.color[c], m); side[c] = mix(side[c], w.deep[c], m) } }
-      }
+        out.i = i; out.keep = false; out.lit = 0; out.top = null; out.mix = 0
+        from.shape(x, z, sx, sy)
+        let h = out.h, lit = out.lit
+        const own = out.top, ownSide = out.side, ownMix = out.mix
+        if (t) {
+          out.lit = 0; out.top = null; out.mix = 0
+          to.shape(x, z, sx, sy)
+          h = mix(h, out.h, t); lit = mix(lit, out.lit, t)
+        }
+        const next = t ? out.top : null
+        for (let c = 0; c < 3; c++) {
+          top[c] = plainTop[c]; side[c] = plainSide[c]
+          if (own) { top[c] += (own[c] - from.topC[c]) * ownMix * (1 - t); side[c] += (ownSide[c] - from.sideC[c]) * ownMix * (1 - t) }
+          if (next) { top[c] += (next[c] - to.topC[c]) * out.mix * t; side[c] += (out.side[c] - to.sideC[c]) * out.mix * t }
+        }
 
-      // A finger on the field: keys give way under the pointer.
-      const pd = (x - pointer.gx) ** 2 + (z - pointer.gz) ** 2
-      if (pd < 16) {
-        h *= 1 - (pointer.down ? 0.9 : 0.6) * Math.exp(-pd / 1.6)
-        if (pd < 0.42) lit = 1
-      }
+        for (const w of ripples) {
+          const d = Math.sqrt((x - w.x) ** 2 + (z - w.z) ** 2), e = d - w.age * 13
+          if (e > 3 || e < -5) continue
+          const f = w.power * Math.exp(-e * e / 2.2) / (1 + d * 0.09) * (1 - w.age / 2.6)
+          h += f * 1.5
+          if (w.color) { const m = Math.min(f * 1.3, 1); for (let c = 0; c < 3; c++) { top[c] = mix(top[c], w.color[c], m); side[c] = mix(side[c], w.deep[c], m) } }
+        }
 
-      // The digits have room of their own, so text beside them must not flatten them.
-      if (!out.keep) for (const r of rects) {
-        const dx = Math.max(r.left - sx, sx - r.right, 0), dy = Math.max(r.top - sy, sy - r.bottom - tall * Math.max(h, 0), 0)
-        const d = Math.hypot(dx, dy)
-        if (d < reach) { h *= smooth(cam.s * 0.55, reach, d); if (d < cam.s * 0.6) lit = 0 }
-      }
-      for (const g of bigs) {
-        if (!g.on || (g.arrow <= 0 && !g.shown)) continue
-        const dx = Math.abs(x - g.x), dz = z - g.z
-        const box = Math.max(dx, Math.abs(dz)) - g.q - 0.45
-        h *= smooth(0, 1.8, box)
-        // Keys duck under the arrow as it flies past.
-        const az = dz - g.slide
-        if (g.arrow > 0 && dx < g.q * 1.5 && az > -3.6 * g.q && az < 3.6 * g.q) h = Math.min(h, Math.max(g.ay - 0.15, 0.1) * mix(0.6, 2, smooth(g.q * 0.7, g.q * 1.5, dx)))
-      }
-      if (strip) h *= smooth(W + cam.s * 0.2, W - cam.s * 1.8, sx)
-      if (born < 3) h *= smooth(0, 0.6, born * 1.5 - Math.hypot(sx - W * 0.7, sy - HT / 2) / 900)
+        // A finger on the field: keys give way under the pointer.
+        const pd = (x - pointer.gx) ** 2 + (z - pointer.gz) ** 2
+        if (pd < 16) {
+          h *= 1 - (pointer.down ? 0.9 : 0.6) * Math.exp(-pd / 1.6)
+          if (pd < 0.42) lit = 1
+        }
 
-      if (!seen[i]) { seen[i] = 1; H[i] = h; V[i] = 0; LIT[i] = 0 }
-      const stiff = 150 + 90 * R[i]
-      V[i] += (stiff * (h - H[i]) - 15 * V[i]) * dt
-      H[i] += V[i] * dt
-      if (still.matches) { H[i] = h; V[i] = 0 }
-      LIT[i] = lit > LIT[i] ? lit : Math.max(LIT[i] * fall, lit)
-      const y = H[i]
-      if (y < 0.025) continue
-      const show = Math.min(y / 0.3, 1)
-      for (let c = 0; c < 3; c++) { top[c] = mix(bg[c], top[c], show); side[c] = mix(bg[c], side[c], show) }
-      put(x, 0, z, y, HALF, HALF, RADIUS, 0, top, LIT[i], side, 0.04 * show)
+        // The digits have room of their own, so text beside them must not flatten them.
+        if (!out.keep) for (const r of rects) {
+          const dx = Math.max(r.left - sx, sx - r.right, 0), dy = Math.max(r.top - sy, sy - r.bottom - tall * Math.max(h, 0), 0)
+          if (dx >= reach || dy >= reach) continue
+          const d = Math.sqrt(dx * dx + dy * dy)
+          if (d < reach) { h *= smooth(cam.s * 0.55, reach, d); if (d < cam.s * 0.6) lit = 0 }
+        }
+        for (const g of bigs) {
+          if (!g.on || (g.arrow <= 0 && !g.shown)) continue
+          const dx = Math.abs(x - g.x), dz = z - g.z
+          const box = Math.max(dx, Math.abs(dz)) - g.q - 0.45
+          h *= smooth(0, 1.8, box)
+          // Keys duck under the arrow as it flies past.
+          const az = dz - g.slide
+          if (g.arrow > 0 && dx < g.q * 1.5 && az > -3.6 * g.q && az < 3.6 * g.q) h = Math.min(h, Math.max(g.ay - 0.15, 0.1) * mix(0.6, 2, smooth(g.q * 0.7, g.q * 1.5, dx)))
+        }
+        if (strip) h *= smooth(W + cam.s * 0.2, W - cam.s * 1.8, sx)
+        if (born < 3) h *= smooth(0, 0.6, born * 1.5 - Math.hypot(sx - W * 0.7, sy - HT / 2) / 900)
+
+        if (seen[i] !== previous) { H[i] = h; V[i] = 0; LIT[i] = 0 }
+        seen[i] = tick
+        const stiff = 150 + 90 * R[i]
+        V[i] += (stiff * (h - H[i]) - 15 * V[i]) * dt
+        H[i] += V[i] * dt
+        if (still.matches) { H[i] = h; V[i] = 0 }
+        LIT[i] = lit > LIT[i] ? lit : Math.max(LIT[i] * fall, lit)
+        const y = H[i]
+        if (y < 0.025) continue
+        const show = Math.min(y / 0.3, 1)
+        for (let c = 0; c < 3; c++) { top[c] = mix(bg[c], top[c], show); side[c] = mix(bg[c], side[c], show) }
+        put(x, 0, z, y, HALF, HALF, RADIUS, 0, top, LIT[i], side, 0.04 * show)
+      }
     }
-    bigs.forEach(drawBig)
 
-    draw(front, scrolled)
-    if (warming) draw(back, scrolled)
+    draw(front, scrolled, bigCount)
+    if (warming) draw(back, scrolled, bigCount)
   }
 
-  function draw({ gl, uniforms, at }, scrolled) {
+  function draw({ gl, uniforms, at, large, small }, scrolled, bigCount) {
     gl.clearColor(bg[0], bg[1], bg[2], 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.uniform4f(uniforms.view, cam.cos, cam.sin, cam.cp, cam.sp)
     gl.uniform3f(uniforms.place, cam.cx, cam.cy + scrolled - at + MARGIN, cam.s)
     gl.uniform2f(uniforms.size, W, HT + MARGIN * 2)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, used * FLOATS)
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, vertices, used)
+    for (const [{ array, count }, n] of [[large, bigCount], [small, used - BIG]]) {
+      if (!n) continue
+      gl.bindVertexArray(array)
+      gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0, n)
+    }
   }
 
   /// Decides which canvas is in front, and where the next one waits.
@@ -451,7 +523,8 @@ const Sea = (() => {
     pane.at = Math.round(at)
     pane.canvas.style.transform = `translate3d(0, ${pane.at - MARGIN}px, 0)`
   }
-  function turn(scrolled, direction) {
+  /// `by` is how far the page scrolled since the last frame.
+  function turn(scrolled, by) {
     const swap = () => {
       [front, back] = [back, front]
       front.canvas.style.zIndex = 1; back.canvas.style.zIndex = 0
@@ -463,8 +536,9 @@ const Sea = (() => {
       // A jump: there is nothing on the screen to keep steady.
       place(back, scrolled)
       swap()
-    } else if (off > TURN && !warming) {
-      place(back, scrolled + Math.sign(direction) * TURN * 0.8)
+    } else if (!warming && off > clamp(MARGIN - 80 - speed * 5, 60, 200)) {
+      // Both are drawn while they hand over, so do it as seldom as the speed allows, and land further ahead when fast.
+      place(back, scrolled + Math.sign(by) * clamp(60 + speed * 4, 100, 200))
       warming = 1
     }
   }
