@@ -23,6 +23,7 @@ const icons = {
   pages: '<rect x="3" y="5" width="11" height="14" rx="3"/><path d="M18 7v10M21.500 9v6"/>',
   scan: '<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M7 12h10"/>',
   keyboard: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6.500 9.500h0M12 9.500h0M17.500 9.500h0M8 14.500h8"/>',
+  send: '<path d="M7.500 20V5M3.500 9l4-4 4 4M16.500 4v15M12.500 15l4 4 4-4"/>',
   share: '<path d="M12 15V3M8 7l4-4 4 4M5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"/>',
 }
 Object.assign(icons, {
@@ -263,10 +264,10 @@ function radios(group, change) {
     popout: '<path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4M14 3h7v7M21 3l-9 9"/>',
   })
   const apps = {
-    spotify: ['Spotify', 'green', [['Play', 'playpause', 'pink'], ['Previous', 'prev', 'violet'], ['Next', 'next', 'violet'], ['Like', 'heart', 'green'], ['Shuffle', 'shuffle', 'cyan'], ['Repeat', 'repeat', 'cyan']]],
-    photoshop: ['Photoshop', 'blue', [['Brush', 'brush', 'cyan'], ['Eraser', 'eraser', 'pink'], ['Smaller', 'less', 'gold'], ['Bigger', 'more', 'gold'], ['Swap Colors', 'swap', 'orange'], ['Undo', 'undo', 'gold']]],
-    chrome: ['Chrome', 'gold', [['Copy Link', 'link', 'cyan'], ['Duplicate Tab', 'switch', 'pink'], ['Reopen Tab', 'undo', 'gold'], ['Search Tabs', 'search', 'violet'], ['Mute Site', 'mute', 'red'], ['Tab to Window', 'popout', 'blue']]],
-    zoom: ['Zoom', 'violet', [['Mute', 'micoff', 'red'], ['Camera', 'camera', 'blue'], ['Raise Hand', 'hand', 'gold'], ['Share Screen', 'screen', 'green'], ['Pause Share', 'pause', 'orange'], ['Chat', 'chat', 'cyan']]],
+    spotify: ['Music', 'green', [['Play', 'playpause', 'pink'], ['Previous', 'prev', 'violet'], ['Next', 'next', 'violet'], ['Like', 'heart', 'green'], ['Shuffle', 'shuffle', 'cyan'], ['Repeat', 'repeat', 'cyan']]],
+    photoshop: ['Photo Editor', 'blue', [['Brush', 'brush', 'cyan'], ['Eraser', 'eraser', 'pink'], ['Smaller', 'less', 'gold'], ['Bigger', 'more', 'gold'], ['Swap Colors', 'swap', 'orange'], ['Undo', 'undo', 'gold']]],
+    chrome: ['Browser', 'gold', [['Copy Link', 'link', 'cyan'], ['Duplicate Tab', 'switch', 'pink'], ['Reopen Tab', 'undo', 'gold'], ['Search Tabs', 'search', 'violet'], ['Mute Site', 'mute', 'red'], ['Tab to Window', 'popout', 'blue']]],
+    zoom: ['Video Call', 'violet', [['Mute', 'micoff', 'red'], ['Camera', 'camera', 'blue'], ['Raise Hand', 'hand', 'gold'], ['Share Screen', 'screen', 'green'], ['Pause Share', 'pause', 'orange'], ['Chat', 'chat', 'cyan']]],
   }
   const art = { spotify: [40, 70, 55, 90, 65, 100, 50, 75, 35], photoshop: 2, chrome: 4, zoom: 4 }
   const section = $('smart'), win = $('smartwin'), group = $('smartapps'), pad = $('smartkeys')

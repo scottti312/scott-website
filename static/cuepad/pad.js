@@ -43,7 +43,7 @@ const symbols = {
   open: f('M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM9.700 7.300a1 1 0 0 0 0 2h3.600L7.600 15a1 1 0 0 0 1.400 1.400l5.700-5.700v3.600a1 1 0 0 0 2 0v-6a1 1 0 0 0-1-1z'), topage: f('M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12.800 7.600a1 1 0 0 0-1.400 1.400l2 2H7.500a1 1 0 0 0 0 2h5.900l-2 2a1 1 0 0 0 1.400 1.400l3.700-3.700a1 1 0 0 0 0-1.400z'),
   steps: s('M4 4.500h0M4 12h0M4 19.500h0M9.500 4.500H21M9.500 12H21M9.500 19.500H21'), photo: f('M5 4h14a2.500 2.500 0 0 1 2.500 2.500v11A2.500 2.500 0 0 1 19 20H5a2.500 2.500 0 0 1-2.500-2.500v-11A2.500 2.500 0 0 1 5 4zM7.500 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 17.500h14v-2.700l-3.600-3.600a1 1 0 0 0-1.400 0l-3.500 3.500-1.300-1.200a1 1 0 0 0-1.400 0L5 16z'),
   folder: f('M4.500 4h4.200c.6 0 1 .200 1.400.6L11.500 6h8A2.500 2.500 0 0 1 22 8.500H2v-2A2.500 2.500 0 0 1 4.500 4zM2 10h20v7.500a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 2 17.500z'), docdown: f('M6.500 2H13v5.500A1.500 1.500 0 0 0 14.500 9H20v10.500a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 19.500v-15A2.500 2.500 0 0 1 6.500 2zM14.500 2.400l5 5.100h-5zM11.200 11v4.500l-1.600-1.500-1.100 1.100L12 18.500l3.500-3.400-1.100-1.100-1.600 1.500V11z'),
-  record: s('M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z') + f('M12 7.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9z'), scan: s('M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M7.500 9h9M7.500 12.500h9M7.500 16h5'),
+  timer: s('M12 4.500a8.300 8.300 0 1 1 0 16.600 8.300 8.300 0 0 1 0-16.600zM12 12.800 8.800 8.800M12 4.500V2M9.500 2h5'), record: s('M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z') + f('M12 7.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9z'), scan: s('M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M7.500 9h9M7.500 12.500h9M7.500 16h5'),
   note: f('M20.500 2.600v13.200a3.300 3.300 0 1 1-2-3V7l-8.500 2v9.600a3.300 3.300 0 1 1-2-3V5.500c0-.7.500-1.200 1.100-1.400l10-2.300c.8-.2 1.400.2 1.400.8z'), write: f('M4 3h11.500l-2 2.200H5.200v13.600h13.600v-7.800L21 8.700V20a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 20V4.500A1.500 1.500 0 0 1 4.500 3zM19 2.200l2.800 2.800-9.600 9.600-3.400.7.700-3.400z'),
   up: s('M12 20.500V4M5.500 10.500 12 4l6.500 6.500'), down: s('M12 3.500V20M5.500 13.500 12 20l6.500-6.500'), book: f('M3 4.500c3-1.300 6-1 8.200.7v15c-2.200-1.500-5.200-1.800-8.200-.7zM21 4.500c-3-1.300-6-1-8.200.7v15c2.200-1.500 5.200-1.800 8.200-.7z'), full: s('M14 3.500h6.500V10M20 4l-6.500 6.500M10 20.500H3.500V14M4 20l6.500-6.500'),
   rewind: s('M12 4.500a8 8 0 1 1-7.700 5.800M12.500 1.500l-3 3 3 3'), skip: s('M12 4.500a8 8 0 1 0 7.700 5.800M11.500 1.500l3 3-3 3'), laptop: f('M6 5h12a2 2 0 0 1 2 2v8.500H4V7a2 2 0 0 1 2-2zM1.500 17h21v.500a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2z'), info: s('M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 11v5.500M12 7.500h0').replace('"s"', '"s thin"'),
@@ -296,6 +296,7 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
     if (k.mutes) el.dataset.mutes = ''
     if (k.hold) el.setAttribute('aria-description', 'Hold for a second action')
     el.style.setProperty('--start', -Math.random() * .66 + 's')
+    showClock(k)
   }
   function press(k, held, again) {
     C.halt()
@@ -527,7 +528,7 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
       const n = picked.size, go = make('button', 'count' + (n || sharing ? ' ready' : ''))
       go.textContent = sharing ? n ? `Share ${n}` : 'Share page' : n ? `Delete ${n}` : 'Tap keys'
       go.disabled = !n && !sharing; wear(go, sharing ? hex.blue : hex.red)
-      go.onclick = sharing ? () => { const name = `${pages[current].name}.macropad`, r = go.getBoundingClientRect(); pick(null); C.done('edit'); fly(r, 'share', hex.blue, () => { C.save(name, 'file', 'blue', 'From your iPad, by AirDrop'); C.say([], 'Anyone with Cuepad can add these keys.') }) }
+      go.onclick = sharing ? () => { const name = `${pages[current].name}.macropad`, r = go.getBoundingClientRect(); pick(null); C.done('edit'); fly(r, 'share', hex.blue, () => { C.save(name, 'file', 'blue', 'From your iPad'); C.say([], 'Anyone with Cuepad can add these keys.') }) }
         : () => { deleted = pages.map(p => [p, [...p.keys]]); for (const p of pages) p.keys = p.keys.filter(k => !picked.has(k)); pick(null); render(); toolbar(); C.say([], 'Deleted. The arrow brings them back.') }
       list.push(b('close', 'Cancel', () => pick(null)), go)
     } else if (editing) {
@@ -713,9 +714,11 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
 
   // MARK: Sheets
   const card = q('.card')
+  let frontBefore
   function sheet(kind, title, body, { left, right = 'check', big } = {}) {
     C.hint()
     const swap = card.classList.contains('on')
+    if (!swap) frontBefore = C.front()
     card.dataset.kind = kind; card.classList.toggle('tall', !!big); card.setAttribute('aria-label', title || 'New key')
     const nav = make('div', 'nav', `<span></span><b></b><span></span>`), room = make('div', 'room')
     nav.children[1].textContent = title
@@ -734,9 +737,11 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
     if (!card.classList.contains('on')) return
     if (card.contains(document.activeElement)) document.activeElement.blur()
     card.classList.remove('on'); q('.scrim').classList.remove('on'); card.dataset.kind = ''
-    q('.kb')?.remove(); C.fronted()
+    q('.kb')?.remove(); if (C.front() !== frontBefore) C.fronted()
   }
   q('.scrim').onclick = () => closeCard()
+  // A link to elsewhere on the page.
+  card.addEventListener('click', e => { if (e.target.closest('.note a')) closeCard() })
   card.addEventListener('keydown', e => { if (e.key === 'Escape' && card.dataset.kind !== 'keyboard') closeCard() })
   const el = (html, act) => { const n = make('div', '', html).firstElementChild; if (act) n.onclick = act; return n }
   const title = t => el(`<h3>${t}</h3>`), note = t => el(`<p class="note">${t}</p>`)
@@ -764,7 +769,7 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
     C.halt()
     const kinds = [
       ['command', 'blue', 'Press keys', 'A shortcut, or a single key', pressKeys], ['text', 'violet', 'Type text', 'An email address, a reply, a command', typeText], ['open', 'green', 'Open something', 'A website, app or file', openThing],
-      ['play', 'pink', 'Music &amp; volume', 'Play, pause, skip, louder, quieter', musicKeys], ['scroll', 'cyan', 'Scroll', 'Up or down', scrollKeys], ['steps', 'orange', 'Several things in a row', 'A multi-step macro', severalThings], ['topage', 'gold', 'Go to a page', 'Show another page of keys', toPage]]
+      ['play', 'pink', 'Music &amp; volume', 'Play, pause, skip, louder, quieter', musicKeys], ['scroll', 'cyan', 'Scroll', 'Up or down', scrollKeys], ['timer', 'red', 'Timer', 'Counts down on the key', timerKeys], ['steps', 'orange', 'Several things in a row', 'A multi-step macro', severalThings], ['topage', 'gold', 'Go to a page', 'Show another page of keys', toPage]]
     sheet('new', '', [title('What should this key do?'), ...kinds.map(([sym, h, name, hint, go]) => choice(sym, hex[h], name, hint, go))], { left: { symbol: 'close', act: () => closeCard() }, right: null })
     C.say([], 'Say what the key should do, then fill in one thing.')
   }
@@ -791,6 +796,40 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
   }
   const musicKeys = () => sheet('media', 'Music &amp; volume'.replace('&amp;', '&'), [tiles([['play', 'Play / Pause', 'Play'], ['next', 'Next', 'Next'], ['prev', 'Previous', 'Previous'], ['louder', 'Louder', 'Louder'], ['quieter', 'Quieter', 'Quieter'], ['mute', 'Mute', 'Mute']].map(([sym, name, act]) => [sym, name, () => add({ name, symbol: sym, act: () => { const said = Music[act](); return [said[0]] }, mutes: act === 'Mute' })]), hex.pink)], { left: back, right: null })
   const scrollKeys = () => sheet('scroll', 'Scroll', [tiles([['up', 'Scroll Up', -1], ['down', 'Scroll Down', 1]].map(([sym, name, by]) => [sym, name, () => add({ name, symbol: sym, repeats: true, act: () => { C.ready('browser'); Browser.view.scrollBy({ top: by * 70, behavior: 'smooth' }); return [by > 0 ? 'Down a bit.' : 'Up a bit.'] } })]), hex.cyan)], { left: back, right: null })
+  // Runs on the pad itself (Timers.swift): the time left replaces the name, and the ring shrinks. Done, it knocks and stays lit until tapped.
+  const timerKeys = () => sheet('timer', 'Timer', [tiles([1, 3, 5, 10, 15, 25, 30, 45, 60].map(m => ['timer', `${m} min`, () => { const k = { name: `${m} min`, symbol: 'timer', tint: hex.red, act: () => countdown(k, m * 60) }; add(k) }]), hex.red)], { left: back, right: null })
+  // For each key with a timer: when it ends, how long it is, its interval, and whether it's done.
+  const clocks = new Map()
+  function showClock(k) {
+    const el = nodes.get(k), clock = clocks.get(k)
+    if (!el || !clock) return
+    const left = Math.max(0, Math.round((clock.end - Date.now()) / 1000)), h = Math.floor(left / 3600), m = Math.floor(left / 60) % 60, s = String(left % 60).padStart(2, '0')
+    el.classList.toggle('timing', !clock.done); el.classList.toggle('rung', !!clock.done); el.style.setProperty('--left', left / clock.seconds)
+    el.querySelector('.name').textContent = clock.done ? 'Done' : h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+  }
+  function countdown(k, seconds) {
+    // `add` keeps a copy, so the key is found by what it does.
+    k = [...nodes.keys()].find(n => n.act === k.act)
+    const clock = clocks.get(k)
+    // A finished one that was deleted and brought back is no longer lit, and starts again.
+    if (clock && (!clock.done || nodes.get(k).classList.contains('rung'))) {
+      clearInterval(clock.every); clocks.delete(k)
+      nodes.get(k).classList.remove('timing', 'rung'); nodes.get(k).querySelector('.name').textContent = k.name
+      return [clock.done ? 'Ready to go again.' : 'Timer stopped.']
+    }
+    const now = { end: Date.now() + seconds * 1000, seconds }
+    now.every = setInterval(() => {
+      // Deleted, perhaps with its page.
+      if (!pages.some(p => p.keys.includes(k))) { clearInterval(now.every); clocks.delete(k); return }
+      if (now.end - Date.now() < 500) {
+        clearInterval(now.every); now.done = true
+        for (const i of [0, 1, 2]) setTimeout(() => Sound.play(k.feel), i * 220)
+      }
+      showClock(k)
+    }, 1000)
+    clocks.set(k, now); showClock(k)
+    return ['It counts down on the key. This one never leaves the pad.']
+  }
   const toPage = () => sheet('page', 'Go to a page', [tiles(pages.map(p => [p.symbol, p.name, () => add({ name: p.name, symbol: p.symbol, tint: p.tint, act: () => { turnTo(pages.indexOf(p)); return [`Went to ${p.name}. This one never leaves the pad.`] } }), p.tint]))], { left: back, right: null })
   const moves = [
     ['Open Notes', 'write', 'green', () => C.open('notes', { follow: false })], ['Open Browser', 'globe', 'green', () => C.open('browser', { follow: false })], ['Join the call', 'camera', 'green', () => C.open('call', { follow: false })], ['Play a film', 'film', 'green', () => C.open('film', { follow: false })],
@@ -967,7 +1006,7 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
   }
   function computers() {
     sheet('computers', 'Computers', [group('Paired', [row('laptop', hex.green, 'Studio<small>192.168.1.20</small>', null, `<i class="tick">${symbol('check')}</i>`)]), group('Nearby', [el('<div class="line faint"><span>No new computers found</span></div>')]),
-      group('', [el(`<div class="line small">${symbol('info')}<span>Run Cuepad Host on the computer you want to control, on the same Wi-Fi network. To add a computer, choose Pair a Device there first.</span></div>`)])])
+      group('', [el(`<div class="line small">${symbol('info')}<span>Run Cuepad Host on the computer you want to control, on the same Wi-Fi network. To add a computer, choose Pair a Device there first.</span></div>`)], 'Don’t have it yet? <a href="#get">Get it here</a>.')])
     C.say([], 'It finds computers on your own network. Nothing goes through the internet.')
   }
   function settings() {
