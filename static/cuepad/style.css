@@ -300,6 +300,19 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .wave, .feels .key:last-child .wave { width: 100%; margin: 0 0 auto }
   footer { margin-top: 40px }
 }
+/* iPhone Duo's front screen: smaller keys, with room between them. */
+@media (max-width: 699px) and (max-height: 700px) {
+  .pad { padding: 17px; gap: 13px 12px }
+  .pad .key { --d: 5px; --r: 15px; aspect-ratio: 1.22 }
+  .pad .cap { padding: 7px 4px 6px 7px; font-size: 10.5px; letter-spacing: -.01em; white-space: nowrap }
+  .pad svg.icon { width: 19px }
+  .feels { grid-template-columns: 1fr; gap: 13px }
+  .feels .key, .feels .key:last-child { --d: 6px; --r: 18px; aspect-ratio: auto; grid-column: auto }
+  .feels .key .cap, .feels .key:last-child .cap { display: grid; grid-template-columns: 1fr 58px; align-items: center; gap: 1px 14px; padding: 10px 16px 8px; font-size: 13px; line-height: 1.25 }
+  .feels .key b { font-size: 19px }
+  .wave, .feels .key:last-child .wave { grid-area: 1 / 2 / 3 / 3; width: 58px; margin: 0 }
+  .feels .key:is(:active, .down) .cap::before { inset: 5px }
+}
 /* The code goes on two rows here. Matches sea.js. */
 @media (max-width: 559px) { #digits { height: calc(84vw + 24px) } }
 @media (prefers-reduced-motion: reduce) {
