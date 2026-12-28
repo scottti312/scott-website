@@ -61,6 +61,35 @@ section { position: relative; min-height: 100vh; min-height: 100svh; padding: 20
 .wave { width: 100%; height: auto; margin-bottom: auto; stroke: currentColor; stroke-width: 7; stroke-linecap: round }
 .head { display: grid; gap: 20px; margin-bottom: clamp(36px, 6vh, 64px) }
 
+/* Smart page: a pretend computer on one side, its keys on the other. */
+#smart { --ink: #3D2600; color: var(--ink); padding-block: 8vh }
+#smart .head { margin-bottom: 30px }
+.smart { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 4vw, 72px); align-items: center; width: min(1180px, 100%) }
+.theirs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; justify-items: center }
+.frame { width: 100%; aspect-ratio: 16 / 9; padding: 6%; border-radius: 26px; background: #3D8BFF; box-shadow: 0 0 0 9px #101C38, 0 20px 0 9px #C4871A; overflow: hidden }
+.window { height: 100%; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #fff; color: #101C38; box-shadow: 0 6px 0 #1F5CBD }
+.window.new { animation: pop .4s var(--spring) }
+.window header { position: static; display: flex; justify-content: flex-start; gap: 10px; padding: 8px 14px; background: var(--on); color: var(--on-ink); font-weight: 750; font-size: 16px }
+.window header s { width: 11px; height: 11px; border-radius: 50%; background: currentColor }
+.window > div { flex: 1; min-height: 0; display: grid; gap: 4%; padding: 5% }
+.window b { display: block; border-radius: 10px; background: #DCE7FB }
+.art-spotify { grid-template-columns: repeat(9, 1fr); align-items: end } .art-spotify b { height: var(--h); background: var(--on) }
+.art-photoshop { grid-template-columns: 14% 1fr; grid-template-rows: minmax(0, 1fr) } .art-photoshop b:last-child { position: relative; overflow: hidden }
+.art-photoshop b:last-child::before, .art-photoshop b:last-child::after { content: ""; position: absolute; border-radius: 30%; width: 34%; aspect-ratio: 1; left: 20%; top: 18%; background: #F9C64E }
+.art-photoshop b:last-child::after { left: 46%; top: 42%; background: #F083BB }
+.art-chrome { grid-template-rows: 2fr repeat(3, 1fr) } .art-chrome b:first-child { background: var(--on) } .art-chrome b:nth-child(3) { width: 82% } .art-chrome b:last-child { width: 58% }
+.art-zoom { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); background: #26304A } .art-zoom b { background: #3A4766; position: relative }
+.art-zoom b::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; height: 66%; aspect-ratio: 1; border-radius: 30%; background: var(--on) }
+#smartapps { justify-content: center; flex-wrap: wrap }
+#smartapps [aria-checked=true] { background: var(--on) }
+.smartkeys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: clamp(14px, 1.8vw, 24px) clamp(14px, 1.8vw, 24px) clamp(22px, 2.4vw, 32px); border-radius: 40px; background: #101C38; box-shadow: 0 16px 0 #C4871A }
+.smartkeys .key { --d: 9px; --r: 22px; aspect-ratio: .92; min-width: 0 }
+@supports (corner-shape: squircle) { .smartkeys .key { --r: 34px } }
+.smartkeys .cap { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 14%; font: 750 clamp(12px, 1.35vw, 18px)/1.15 ui-rounded, "SF Pro Rounded", Hanken, sans-serif; text-align: left }
+.smartkeys svg.icon { width: 46%; height: auto; aspect-ratio: 1 }
+.smartkeys .new { animation: face .4s var(--spring) }
+@keyframes face { from { scale: .5 } }
+
 /* Try it */
 #try, #more { --ink: #101C38; color: var(--ink) }
 #try { padding-block: 14vh }
@@ -299,7 +328,9 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   #top { justify-content: flex-start; padding: 112px var(--edge) 5svh }
   /* In the flow, so it can never run into the text or buttons. */
   .big { position: relative; right: auto; top: auto; translate: none; width: min(46vw, 24svh); margin: auto }
-  .desk, .split { grid-template-columns: 1fr }
+  .desk, .split, .smart { grid-template-columns: 1fr }
+  .theirs { gap: 30px; max-width: 520px; width: 100%; margin-inline: auto }
+  .smartkeys { max-width: 520px; width: 100%; margin-inline: auto }
   .desk { gap: 46px }
   .mac { min-height: 0; height: 290px }
   .split .text { order: -1 }
@@ -333,6 +364,14 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   /* The computer and the whole pad together on one screen. */
   .desk { gap: 32px }
   .mac { height: 210px; font-size: 13px }
+  .smart { gap: 24px }
+  .frame { aspect-ratio: 2.1; padding: 4% }
+  .theirs { gap: 24px }
+  #smartapps button { padding: 8px 10px; font-size: 13px }
+  .smartkeys { gap: 10px; border-radius: 28px }
+  .smartkeys .key { --d: 6px; --r: 18px; aspect-ratio: 1.2 }
+  .smartkeys .cap { padding: 9% 11%; font-size: 12px }
+  .smartkeys svg.icon { width: 32% }
   .bar { padding: 3px 6px 3px 14px }
   .sent { min-height: 46px; padding: 6px 14px; gap: 9px }
   kbd { font-size: 13px; padding: 2px 7px }
@@ -350,7 +389,8 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .big, #get .big { position: absolute; right: 11vw; top: 50%; translate: 0 -38%; margin: 0; width: min(24vw, 42vh) }
   #get .copy { max-width: 58% }
   .gets .key { min-width: 0 }
-  .desk, .split { grid-template-columns: 1fr 1fr; gap: 34px }
+  .desk, .split, .smart { grid-template-columns: 1fr 1fr; gap: 34px }
+  .smartkeys .cap { font-size: 11px }
   .mac { height: auto }
   .split .text { order: 0 }
   .dialbox { width: min(100%, 60vh) }
@@ -426,11 +466,16 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .surface::before { background: #1E6677 }
 
   #feel { --ink: #EEE9FF }
-  .feels .cap { color: color-mix(in srgb, var(--t), #fff 72%); background: color-mix(in srgb, var(--t), #000 52%);
+  :is(.feels, .smartkeys) .cap { color: color-mix(in srgb, var(--t), #fff 72%); background: color-mix(in srgb, var(--t), #000 52%);
     box-shadow: inset 0 3px 0 color-mix(in srgb, var(--t), #000 30%), 0 var(--d) 0 color-mix(in srgb, var(--s), #000 48%) }
-  .feels .cap::before { background: var(--t) }
-  .feels .key:is(:active, .down) .cap { color: var(--k); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--t), #fff 45%), 0 2px 0 var(--s) }
+  :is(.feels, .smartkeys) .cap::before { background: var(--t) }
+  :is(.feels, .smartkeys) .key:is(:active, .down) .cap { color: var(--k); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--t), #fff 45%), 0 2px 0 var(--s) }
 
+  #smart { --ink: #FFEFC2 }
+  .frame { background: #1B3A6E; box-shadow: 0 0 0 9px #05070D, 0 20px 0 9px #4A3808 }
+  .window { background: #1C2130; box-shadow: 0 6px 0 #10274E }
+  .window b { background: #2F3850 }
+  .smartkeys { background: #05070D; box-shadow: 0 16px 0 #4A3808 }
   #duo { --ink: #DDF8EC }
   .gets .key:not(.mine) { --t: #2F2C35; --s: #17151B; --k: #FFF }
 }

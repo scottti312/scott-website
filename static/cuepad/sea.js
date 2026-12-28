@@ -50,6 +50,8 @@ const Sea = (() => {
   const kinds = {
     hero: { bg: '#FF4F79', top: '#FF4F79', side: '#C22650', cam: iso, moves: true,
       shape(x, z) { out.h = swell(x, z, time) } },
+    smart: { bg: '#FFC93C', top: '#FFC93C', side: '#C4871A', cam: { yaw: -0.3, pitch: 0.82, cells: 27 },
+      shape(x, z) { out.h = 0.4 + 0.25 * Math.sin(x * 0.38 - z * 0.22) } },
     try: { bg: '#DDE7FB', top: '#EDF3FF', side: '#A9BCE2', cam: { yaw: 0.42, pitch: 0.8, cells: 26 },
       shape(x, z) {
         out.h = 0.45 + 0.3 * Math.sin(x * 0.4 + z * 0.25)
@@ -110,7 +112,7 @@ const Sea = (() => {
   for (const k of Object.values(kinds)) for (const c of ['bg', 'top', 'side']) k[c + 'C'] = rgb(k[c])
   /// Each section after dark: the background, a key's cap and its side. The code's field is dark either way.
   const nights = {
-    hero: ['#140C11', '#1D1118', '#4A1A2C'], try: ['#0B1020', '#121A2F', '#26375F'], dial: ['#1D0E17', '#1D0E17', '#642749'],
+    hero: ['#140C11', '#1D1118', '#4A1A2C'], smart: ['#161003', '#211906', '#5E450B'], try: ['#0B1020', '#121A2F', '#26375F'], dial: ['#1D0E17', '#1D0E17', '#642749'],
     track: ['#07181E', '#0C232B', '#155666'], feel: ['#110D23', '#1A1435', '#3D2C80'], duo: ['#071A12', '#0D271C', '#17603F'],
     more: ['#170E12', '#21151B', '#4A2A36'], get: ['#140C11', '#1D1118', '#4A1A2C'],
   }

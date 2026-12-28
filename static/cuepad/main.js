@@ -251,6 +251,77 @@ function radios(group, change) {
   return name => pick(all.find(b => b.dataset.pose === name))
 }
 
+// MARK: Smart page
+// The app's own keys for each, from AppKeys.swift: the first six.
+{
+  Object.assign(icons, {
+    pause: '<path d="M8 5v14M16 5v14"/>', playpause: '<path d="M4 5v14l9-7zM17 5v14M21 5v14"/>', heart: '<path d="M12 20C5 15.500 3 12 3 8.800A4.600 4.600 0 0 1 12 7a4.600 4.600 0 0 1 9 1.800C21 12 19 15.500 12 20z"/>',
+    shuffle: '<path d="M3 7h3c5 0 6 10 12 10h3M3 17h3c2 0 3-1.500 4-3M14 10c1-1.700 2-3 4-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/>', repeat: '<path d="M4 12V10a3 3 0 0 1 3-3h13M17 4l3 3-3 3M20 12v2a3 3 0 0 1-3 3H4M7 20l-3-3 3-3"/>',
+    brush: '<path d="m20 4-9 9M11 13c-4-1-4 3-4 4s-1 2-3 2c3 3 10 1 9-4z"/>', eraser: '<path d="m9 20-5-5 11-11 6 6-10 10zM9 20h12M8 11l6 6"/>',
+    less: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', more: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/>', swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+    link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4.200 4.200 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4.200 4.200 0 0 0 6 6l1-1"/>', reader: '<circle cx="6.500" cy="15" r="3.500"/><circle cx="17.500" cy="15" r="3.500"/><path d="M10 15h4M3 15l2-9h2M21 15l-2-9h-2"/>',
+    popout: '<path d="M10 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4M14 3h7v7M21 3l-9 9"/>',
+  })
+  const apps = {
+    spotify: ['Spotify', 'green', [['Play', 'playpause', 'pink'], ['Previous', 'prev', 'violet'], ['Next', 'next', 'violet'], ['Like', 'heart', 'green'], ['Shuffle', 'shuffle', 'cyan'], ['Repeat', 'repeat', 'cyan']]],
+    photoshop: ['Photoshop', 'blue', [['Brush', 'brush', 'cyan'], ['Eraser', 'eraser', 'pink'], ['Smaller', 'less', 'gold'], ['Bigger', 'more', 'gold'], ['Swap Colors', 'swap', 'orange'], ['Undo', 'undo', 'gold']]],
+    chrome: ['Chrome', 'gold', [['Copy Link', 'link', 'cyan'], ['Duplicate Tab', 'switch', 'pink'], ['Reopen Tab', 'undo', 'gold'], ['Search Tabs', 'search', 'violet'], ['Mute Site', 'mute', 'red'], ['Tab to Window', 'popout', 'blue']]],
+    zoom: ['Zoom', 'violet', [['Mute', 'micoff', 'red'], ['Camera', 'camera', 'blue'], ['Raise Hand', 'hand', 'gold'], ['Share Screen', 'screen', 'green'], ['Pause Share', 'pause', 'orange'], ['Chat', 'chat', 'cyan']]],
+  }
+  const art = { spotify: [40, 70, 55, 90, 65, 100, 50, 75, 35], photoshop: 2, chrome: 4, zoom: 4 }
+  const section = $('smart'), win = $('smartwin'), group = $('smartapps'), pad = $('smartkeys')
+  const colours = name => name === 'cyan' ? ['#45C9E3', '#1787A0', '#04323D'] : tints[name]
+  const keys = Array.from({ length: 6 }, (_, i) => {
+    const el = document.createElement('button')
+    el.type = 'button'; el.className = 'key'
+    el.innerHTML = '<span class="cap"></span>'
+    pressable(el, 'tactile')
+    pad.append(el)
+    return el
+  })
+  /// Keys change their faces where they are, as in the app.
+  function wearApp(id) {
+    const [name, tint, faces] = apps[id], [on, , ink] = colours(tint)
+    keys.forEach((el, i) => {
+      const [title, symbol, colour] = faces[i], [t, s, k] = colours(colour), cap = el.firstChild
+      el.style.cssText = `--t:${t};--s:${s};--k:${k}`
+      cap.innerHTML = icon(symbol) + `<span>${title}</span>`
+    })
+    win.style.cssText = `--on:${on};--on-ink:${ink}`
+    win.innerHTML = `<header><s></s>${name}</header><div class="art-${id}">${Array.from({ length: art[id].length ?? art[id] }, (_, i) => `<b style="--h:${art[id][i]}%"></b>`).join('')}</div>`
+  }
+  let current = 'spotify', timer, chosen = false
+  /// Plays the little bounce and sends a wave from the pad.
+  function arrive() {
+    for (const el of [win, ...keys.map(k => k.firstChild)]) { el.classList.remove('new'); el.offsetWidth; el.classList.add('new') }
+    const r = pad.getBoundingClientRect()
+    Sea.ripple(r.left + r.width / 2, r.top + r.height / 2, 1.3)
+  }
+  for (const [id, [name, tint]] of Object.entries(apps)) {
+    const el = document.createElement('button')
+    el.type = 'button'; el.textContent = name; el.dataset.pose = id
+    el.setAttribute('role', 'radio'); el.setAttribute('aria-checked', id === current)
+    el.style.setProperty('--on', colours(tint)[0])
+    group.append(el)
+  }
+  const pick = radios(group, el => {
+    // A click, rather than the next app taking its turn.
+    if (el.dataset.pose === current) return
+    current = el.dataset.pose
+    wearApp(current); arrive()
+  })
+  wearApp(current)
+  const stop = () => { chosen = true; clearInterval(timer) }
+  for (const type of ['pointerdown', 'keydown']) section.querySelector('.smart').addEventListener(type, stop)
+  // Until someone takes over, the apps take turns, to show what it does.
+  new IntersectionObserver(([e]) => {
+    clearInterval(timer)
+    if (!e.isIntersecting || chosen || still.matches) return
+    const ids = Object.keys(apps)
+    timer = setInterval(() => { if (!document.hidden) pick(ids[(ids.indexOf(current) + 1) % ids.length]) }, 2400)
+  }, { threshold: 0.4 }).observe(section.querySelector('.smart'))
+}
+
 // MARK: Dial
 /// Like the app's: 72 ticks, 5 degrees apart. Volume and zoom go from one stop to the other over 300 degrees, with the ticks lit up
 /// to the pointer. Scrolling goes round for ever, with only the ticks near the pointer lit.
