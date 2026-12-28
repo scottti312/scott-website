@@ -383,6 +383,7 @@ function radios(group, change) {
   let target = 0
   const pose = radios(document.querySelector('#duo .pills'), el => {
     stage.dataset.pose = el.dataset.pose
+    Duo.pose(el.dataset.pose)
     target = el.dataset.pose === 'open' ? 0 : 1
     if (target) state.foldAcross = el.dataset.pose === 'book'
     Sea.wake()

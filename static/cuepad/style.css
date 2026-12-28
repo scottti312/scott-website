@@ -161,27 +161,13 @@ kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; borde
 #duo { padding-block: 13vh }
 #duo .head { margin-bottom: 30px; justify-items: center; text-align: center }
 #duo .pills { --on: #4CCB9A; margin-top: 40px }
-.stage { width: min(860px, 100%, 78vh); aspect-ratio: 1001/704; perspective: 1500px; display: grid; place-items: center }
-.dev { grid-area: 1/1; display: flex; transform-style: preserve-3d; transition: rotate .8s cubic-bezier(.3, 1.2, .4, 1), transform .8s cubic-bezier(.3, 1.2, .4, 1), opacity .25s }
-.half { background-color: #0F1626; transition: transform .8s cubic-bezier(.3, 1.2, .4, 1), background-image .4s; border: 9px solid #000; background-origin: content-box; background-clip: border-box; background-repeat: no-repeat; backface-visibility: hidden }
-/* The halves bring their own perspective: Safari drops the stage's when .land has no transform, leaving the book flat. */
-.land { width: 100%; height: 100%; transform-style: flat }
-.land .half { transform: perspective(1500px) rotateY(0deg) }
-.land .half { width: 50%; background-image: url(duo-open.webp); background-size: 200% 100% }
-.land .a { border-right: 0; border-radius: 50px 0 0 50px; transform-origin: 100% 50%; background-position: 0 0 }
-.land .b { border-left: 0; border-radius: 0 50px 50px 0; transform-origin: 0 50%; background-position: 100% 0 }
-.port { flex-direction: column; height: 100%; aspect-ratio: 704/1001 }
-.port .half { height: 50%; background-image: url(duo-laptop.webp); background-size: 100% 200% }
-.port .a { border-bottom: 0; border-radius: 36px 36px 0 0; transform-origin: 50% 100%; background-position: 0 0 }
-.port .b { border-top: 0; border-radius: 0 0 36px 36px; transform-origin: 50% 0; background-position: 0 100% }
-[data-pose=book] .land .half { background-image: url(duo-book.webp) }
-[data-pose=book] .land .a { transform: perspective(1500px) rotateY(34deg) }
-[data-pose=book] .land .b { transform: perspective(1500px) rotateY(-34deg) }
-[data-pose=laptop] .land { opacity: 0; transform: rotate(90deg) scale(.7) }
-.stage:not([data-pose=laptop]) .port { opacity: 0; transform: rotate(-90deg) }
-[data-pose=laptop] .port { transform: translateY(5%) rotateX(-12deg) scale(1.16) }
-[data-pose=laptop] .port .a { transform: rotateX(-12deg) }
-[data-pose=laptop] .port .b { transform: rotateX(74deg) }
+.stage { position: relative; width: min(860px, 100%, 78vh); aspect-ratio: 1001/704; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none }
+.stage:active { cursor: grabbing }
+/* Room for the phone to turn in. duo.js counts on it being 1.4 times as wide as the stage. */
+.stage canvas { position: absolute; left: -20%; top: -40%; width: 140%; height: 180%; pointer-events: none }
+.stage.plain { cursor: auto; background: url(duo-open.webp) center/contain no-repeat }
+.stage.plain[data-pose=book] { background-image: url(duo-book.webp) }
+.stage.plain[data-pose=laptop] { background-image: url(duo-laptop.webp) }
 
 /* More */
 #more { --ink: #3D0B1A }
@@ -236,10 +222,6 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .feels .key:last-child .wave { width: 32%; margin-left: -2% }
   .feels .key:last-child .cap { padding: 6% 6.5% }
   .feels .key:last-child { grid-column: span 2; aspect-ratio: 2 }
-  .half { border-width: 5px }
-  .land .a { border-radius: 24px 0 0 24px } .land .b { border-radius: 0 24px 24px 0 }
-  .port .a { border-radius: 18px 18px 0 0 } .port .b { border-radius: 0 0 18px 18px }
-  [data-pose=laptop] .port { transform: rotateX(-14deg) scale(1.2) }
   .pills button { padding: 11px 15px; font-size: 15px }
   dd { padding-left: 0 }
   #get { padding-bottom: 34px }
