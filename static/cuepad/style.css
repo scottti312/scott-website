@@ -27,8 +27,8 @@ h2 { font-size: clamp(46px, 7vw, 124px) }
 p { max-width: 34em; text-wrap: pretty }
 
 header { position: absolute; inset: 0 0 auto; padding: 22px var(--edge); display: flex; align-items: center; justify-content: space-between; z-index: 3 }
-.brand { display: flex; align-items: center; gap: 12px; font: 850 22px Anybody, sans-serif; letter-spacing: -.02em; text-decoration: none }
-.brand svg { width: 42px; height: 42px; margin-left: -4px }
+.brand { display: flex; align-items: center; gap: 10px; font: 850 22px Anybody, sans-serif; letter-spacing: -.02em; text-decoration: none }
+.brand svg { width: 46px; height: 46px }
 nav { display: flex; align-items: center; gap: 28px; font-weight: 650 }
 nav a { text-decoration: none }
 nav a:hover { text-decoration: underline }
