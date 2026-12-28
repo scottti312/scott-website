@@ -20,7 +20,7 @@ const Sea = (() => {
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 
   /// What the rest of the page can change.
-  const state = { volume: 0.45, scroll: 0, mode: 'Volume', zoom: 1, ball: null, code: '482913', fold: 0, foldAcross: true, music: 0 }
+  const state = { volume: 0.6, scroll: 0, mode: 'Volume', zoom: 1, ball: null, code: '482913', fold: 0, foldAcross: true, music: 0 }
 
   /// How far a canvas reaches past the screen, above and below.
   const MARGIN = 300

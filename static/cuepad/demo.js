@@ -32,15 +32,15 @@ const Tune = (() => {
     { name: 'Cupid’s Shuffle Key', color: '#FFC93C', beat: 680 },
     { name: 'Return Waltz', color: '#4CCB9A', beat: 960 },
   ]
-  let changed = () => {}, index = 0, playing = false, muted = false, volume = 0.6, timer
+  let changed = () => {}, index = 0, playing = false, muted = false, timer
   function level() {
-    state.music = playing && !muted ? volume : 0
+    state.music = playing && !muted ? state.volume : 0
     Sea.wake()
   }
   function beat() {
     if (muted) return
     const r = document.querySelector('.disc').getBoundingClientRect()
-    if (r.width) Sea.ripple(r.left + r.width / 2, r.top + r.height / 2, 0.3 + volume * 0.5, songs[index].color)
+    if (r.width) Sea.ripple(r.left + r.width / 2, r.top + r.height / 2, 0.3 + state.volume * 0.5, songs[index].color)
   }
   function play(on) {
     playing = on
@@ -54,20 +54,21 @@ const Tune = (() => {
     $('music').style.setProperty('--c', songs[index].color)
     $('music').classList.toggle('playing', playing)
     $('songstate').textContent = playing ? 'Playing' : 'Paused'
-    $('level').style.width = (muted ? 0 : volume * 100) + '%'
+    $('level').style.width = (muted ? 0 : state.volume * 100) + '%'
     setIcon($('spk'), muted ? 'mute' : 'volume')
     document.querySelectorAll('.pad [data-mutes]').forEach(el => el.classList.toggle('muted', muted))
     changed()
+    dispatchEvent(new Event('loudness'))
   }
   return {
     level, show, play, get playing() { return playing }, get muted() { return muted }, get name() { return songs[index].name },
-    get color() { return songs[index].color }, get volume() { return muted ? 0 : volume }, set changed(f) { changed = f },
+    get color() { return songs[index].color }, get volume() { return muted ? 0 : state.volume }, set changed(f) { changed = f },
     /// Any level, from the dial.
-    set(to) { volume = clamp(to, 0, 1); muted = false; level(); show() },
+    set(to) { state.volume = clamp(to, 0, 1); muted = false; level(); show() },
     skip(by) { index = (index + by + songs.length) % songs.length; play(true) },
     mute() { muted = !muted; level(); show() },
     /// False at the end of the scale.
-    turn(by) { const to = clamp(Math.round((volume + by) * 5) / 5, 0, 1), moved = to !== volume || muted; volume = to; muted = false; level(); show(); return moved },
+    turn(by) { const to = clamp(Math.round((state.volume + by) * 5) / 5, 0, 1), moved = to !== state.volume || muted; state.volume = to; muted = false; level(); show(); return moved },
   }
 })()
 

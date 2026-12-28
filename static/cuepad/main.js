@@ -122,7 +122,8 @@ const Sound = (() => {
     const source = context.createBufferSource(), gain = context.createGain()
     source.buffer = made[feel] ??= make(knocks[feel])
     source.playbackRate.value = (up ? 1.3 : 1) * (0.97 + Math.random() * 0.06)
-    gain.gain.value = up ? 0.12 : 0.34
+    // As loud as the app's knock at the 60% it starts on. Squared, as ears hear it.
+    gain.gain.value = (up ? 0.12 : 0.34) * (Tune.volume / 0.6) ** 2
     source.connect(gain).connect(context.destination)
     source.start()
   }
@@ -257,7 +258,7 @@ function radios(group, change) {
   const section = $('dial'), knob = $('knob'), mark = knob.querySelector('.mark'), group = section.querySelector('.pills')
   const REACH = 150, ticks = []
   const modes = {
-    Volume: { get: () => state.volume, set: v => { state.volume = v }, says: () => Math.round(state.volume * 100) + '%' },
+    Volume: { get: () => Tune.volume, set: v => Tune.set(v), says: () => Math.round(Tune.volume * 100) + '%' },
     Scroll: {},
     Zoom: { get: () => (state.zoom - 0.6) / 1.4, set: v => { state.zoom = 0.6 + v * 1.4 }, says: () => Math.round(state.zoom * 100) + '%' },
   }
@@ -332,7 +333,10 @@ function radios(group, change) {
     mark.classList.add('glide')
     point(); settle(); show()
   })
-  point(); show()
+  // demo.js, which has the volume, comes after this, and says when it changes.
+  addEventListener('loudness', () => { if (name === 'Volume') { point(); show() } })
+  angle = (state.volume * 2 - 1) * REACH; mark.style.rotate = angle + 'deg'
+  addEventListener('DOMContentLoaded', () => { point(); show() })
 
   // The first time it is seen, it turns itself up.
   new IntersectionObserver((entries, watch) => {
