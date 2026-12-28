@@ -164,7 +164,9 @@ kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; borde
 .stage { width: min(860px, 100%, 78vh); aspect-ratio: 1001/704; perspective: 1500px; display: grid; place-items: center }
 .dev { grid-area: 1/1; display: flex; transform-style: preserve-3d; transition: rotate .8s cubic-bezier(.3, 1.2, .4, 1), transform .8s cubic-bezier(.3, 1.2, .4, 1), opacity .25s }
 .half { background-color: #0F1626; transition: transform .8s cubic-bezier(.3, 1.2, .4, 1), background-image .4s; border: 9px solid #000; background-origin: content-box; background-clip: border-box; background-repeat: no-repeat; backface-visibility: hidden }
-.land { width: 100%; height: 100% }
+/* The halves bring their own perspective: Safari drops the stage's when .land has no transform, leaving the book flat. */
+.land { width: 100%; height: 100%; transform-style: flat }
+.land .half { transform: perspective(1500px) rotateY(0deg) }
 .land .half { width: 50%; background-image: url(duo-open.webp); background-size: 200% 100% }
 .land .a { border-right: 0; border-radius: 50px 0 0 50px; transform-origin: 100% 50%; background-position: 0 0 }
 .land .b { border-left: 0; border-radius: 0 50px 50px 0; transform-origin: 0 50%; background-position: 100% 0 }
@@ -173,8 +175,8 @@ kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; borde
 .port .a { border-bottom: 0; border-radius: 36px 36px 0 0; transform-origin: 50% 100%; background-position: 0 0 }
 .port .b { border-top: 0; border-radius: 0 0 36px 36px; transform-origin: 50% 0; background-position: 0 100% }
 [data-pose=book] .land .half { background-image: url(duo-book.webp) }
-[data-pose=book] .land .a { transform: rotateY(34deg) }
-[data-pose=book] .land .b { transform: rotateY(-34deg) }
+[data-pose=book] .land .a { transform: perspective(1500px) rotateY(34deg) }
+[data-pose=book] .land .b { transform: perspective(1500px) rotateY(-34deg) }
 [data-pose=laptop] .land { opacity: 0; transform: rotate(90deg) scale(.7) }
 .stage:not([data-pose=laptop]) .port { opacity: 0; transform: rotate(-90deg) }
 [data-pose=laptop] .port { transform: translateY(5%) rotateX(-12deg) scale(1.16) }
