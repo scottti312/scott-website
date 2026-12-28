@@ -476,7 +476,7 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
   }
   /// Names go first, then all but the current one's, then that one too (ViewThatFits).
   function squeeze(el, room) {
-    for (const names of ['all', 'one', 'none']) { el.dataset.names = names; if (el.scrollWidth <= room && el.offsetWidth <= room) break }
+    for (const names of ['all', 'one', 'none', 'tight']) { el.dataset.names = names; if (el.scrollWidth <= room && el.offsetWidth <= room) break }
     settle(el)
   }
   function pageBar() {
@@ -496,10 +496,13 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
     const w = ui.clientWidth, h = ui.clientHeight, small = w < 620 || h < 440
     if (small !== compact) { compact = small; root.classList.toggle('compact', small); showPanes() }
     const top = q('.top'), beside = !compact && panesShown === 'both' ? Math.min(380, w * .34) + 28 : 0
+    top.classList.remove('stacked')
     if (compact) { bar.style.left = ''; squeeze(bar, w - 28) } else {
       const left = $('pill').offsetWidth + 10, right = top.clientWidth - q('.right').offsetWidth - 10
       squeeze(bar, right - left)
       bar.style.left = Math.max(left, Math.min((top.clientWidth - beside - bar.offsetWidth) / 2, right - bar.offsetWidth)) + 'px'
+      // Too narrow even as icons: the pages take a row of their own, clear of the buttons.
+      if (bar.offsetWidth > right - left) { top.classList.add('stacked'); bar.style.left = ''; squeeze(bar, top.clientWidth) }
     }
     squeeze(dials, q('.dialpane').clientWidth || 200)
     settle($('panesw')); settle($('surfaces'))
