@@ -18,6 +18,7 @@
 <link rel="preload" href="/cuepad/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/cuepad/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/cuepad/style.css">
+<link rel="stylesheet" href="/cuepad/pad.css">
 </head>
 <body>
 <div class="sea" aria-hidden="true"></div>
@@ -77,48 +78,7 @@
         </div></div>
         <div class="sent" role="status"><span id="combo"></span><span id="said">Press any key on the pad.</span></div>
       </div>
-      <div class="pad" id="keys" data-pane="keys" role="group" aria-label="The pad">
-        <div class="top">
-          <button id="pill" type="button" data-pane="playing" aria-label="Now playing"><i></i><span>My computer</span></button>
-          <div class="group" role="group" aria-label="What the pad shows">
-            <button type="button" data-pane="keys" data-d="keys" aria-label="Keys"></button>
-            <button type="button" data-pane="dial" data-d="dial" aria-label="Dial"></button>
-            <button type="button" data-pane="track" data-d="track" aria-label="Trackpad"></button>
-          </div>
-          <div class="group" id="tools" role="group" aria-label="Tools">
-            <button type="button" data-pane="maker" data-d="plus" aria-label="New key"></button>
-            <button type="button" data-pane="board" data-d="keyboard" aria-label="Keyboard"></button>
-            <button type="button" data-pane="send" data-d="send" aria-label="Send"></button>
-          </div>
-        </div>
-        <div class="middle">
-          <div class="pills" id="pages" role="radiogroup" aria-label="Pages of keys"></div>
-          <div class="pills" id="dials" role="radiogroup" aria-label="What the pad’s dial does">
-            <button type="button" role="radio" aria-checked="true" data-mode="Volume"><i data-i="volume"></i>Volume</button>
-            <button type="button" role="radio" aria-checked="false" data-mode="Scroll"><i data-i="scroll"></i>Scroll</button>
-            <button type="button" role="radio" aria-checked="false" data-mode="Zoom"><i data-i="zoom"></i>Zoom</button>
-          </div>
-          <b id="panename"></b><button id="done" type="button">Done</button>
-        </div>
-        <div class="panes" id="panes">
-          <div data-is="keys"></div>
-          <div data-is="dial">
-            <div id="padknob" class="knob" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60">
-              <svg viewBox="-200 -200 400 400" aria-hidden="true"></svg>
-              <div class="under"></div>
-              <div class="face"><div class="mark"></div><div class="lab"><i id="padknobicon" data-i="volume"></i><span id="padknobname">Volume</span></div></div>
-            </div>
-          </div>
-          <div data-is="track"><div id="padsurface" class="surface" tabindex="0" role="application" aria-label="Trackpad. Arrow keys move the pointer and Return clicks."></div></div>
-          <div data-is="board" tabindex="-1" aria-label="Keyboard"></div>
-          <div data-is="send"></div>
-          <div data-is="playing"><span class="art"><i></i></span><div><b id="nowname"></b><span id="nowstate"></span><div id="nowkeys"></div></div></div>
-          <div data-is="maker">
-            <div class="look"><button class="key" id="preview" type="button" aria-label="Preview of your key"></button><div id="swatches" role="radiogroup" aria-label="Colour"></div></div>
-            <div class="does"><div id="moves" role="group" aria-label="What the key does"></div><div class="finish"><input id="keyname" type="text" maxlength="14" autocomplete="off" aria-label="Name of the key"><button class="key" id="add" type="button"><span class="cap">Add Key</span></button></div></div>
-          </div>
-        </div>
-      </div>
+      <div class="pad" id="keys" role="group" aria-label="The pad, as the app looks on an iPad or iPhone"><div class="ui" id="ui"></div></div>
     </div>
   </section>
 
@@ -221,5 +181,6 @@
 <script src="/cuepad/duo.js"></script>
 <script src="/cuepad/main.js"></script>
 <script src="/cuepad/demo.js"></script>
+<script src="/cuepad/pad.js"></script>
 </body>
 </html>

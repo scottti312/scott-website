@@ -1,6 +1,6 @@
-// The demo: a pretend computer with real windows, and a pad with most of what the app can do.
-// An action returns what to say and which key to ring next. Hold actions, routines, the dial, the trackpad, the keyboard, sending
-// and new keys all act on the same few windows, so that anything can be mixed with anything.
+// The demo's pretend computer, with real windows. pad.js is the pad that controls it.
+// An action returns what to say and which key to ring next. Everything on the pad acts on the same few windows, so that anything
+// can be mixed with anything.
 
 const mod = isApple ? '⌘' : 'Ctrl', shift = isApple ? '⇧' : 'Shift', zoomKey = (mac, pc) => isApple ? mac : ['Alt', pc]
 const wait = ms => new Promise(done => setTimeout(done, ms))
@@ -159,9 +159,12 @@ const Call = (() => {
   }]))
 })()
 
+/// What the pad can do to the computer. The pad fills in `hint`, `done` and `fronted`.
+const Computer = { hint() {}, done() {}, fronted() {} }
 {
-  document.querySelectorAll('[data-d]').forEach(el => setIcon(el, el.dataset.d))
-  const pad = $('keys'), desktop = $('desktop'), screen = desktop.parentElement
+  const desktop = $('desktop'), screen = desktop.parentElement
+  // The pad's side of things.
+  const hint = name => Computer.hint(name), done = id => Computer.done(id), followFront = () => Computer.fronted()
 
   // MARK: Windows
   const apps = {
@@ -173,7 +176,7 @@ const Call = (() => {
     viewer: { name: 'Viewer', icon: 'photo', tint: 'blue', at: [24, 12, 56, 78], loose: true },
   }
   /// Open windows, the front one last.
-  let stack = [], followed
+  let stack = []
   const front = () => stack[stack.length - 1]
   for (const [id, app] of Object.entries(apps)) {
     app.win = make('div', 'win', `<div class="title"><button type="button" class="x" aria-label="Close ${app.name}"></button><b>${app.name}</b></div><div class="body"></div>`)
@@ -216,11 +219,6 @@ const Call = (() => {
     apps[id].win.classList.remove('full')
     arrange(); followFront()
   }
-  function followFront() {
-    clearTimeout(followed)
-    const n = pages.findIndex(p => p.app && p.app === front())
-    if (n >= 0 && n !== current) followed = setTimeout(() => { turnTo(n); if (!pad.querySelector('.next')) hint(pages[n].start) }, 420)
-  }
 
   // MARK: What's on the computer
   const Notes = (() => {
@@ -233,7 +231,7 @@ const Call = (() => {
     function draw(show) {
       box.innerHTML = '<h4>Friday dinner</h4>'
       for (const line of lines) {
-        const el = make('p', (line.b ? 'bold ' : '') + (line.s ? 'sel' : ''))
+        const el = make('p', (line.b ? 'bold ' : '') + (line.i ? 'italic ' : '') + (line.u ? 'lined ' : '') + (line.s ? 'sel' : ''))
         el.textContent = line.t
         el.dataset.tap = ''
         el.onclick = () => { finish(); lines.forEach(l => { l.s = l === line }); draw(); say([], 'Chose that line. Now try Bold or Copy.'); hint('Bold') }
@@ -273,12 +271,8 @@ const Call = (() => {
         lines.forEach(l => { l.s = false }); lines.push(...added); draw(true)
         return [`Pasted ${count(added.length)}.`, 'Undo']
       },
-      Bold() {
-        finish()
-        const list = chosen().length ? chosen() : lines.slice(-1), on = !list.every(l => l.b)
-        remember(); list.forEach(l => { l.b = on; l.s = true }); draw()
-        return [on ? 'Bold.' : 'Not so bold.', 'Select All']
-      },
+      Bold: () => style('b', 'Bold.', 'Not so bold.', 'Italic'), Italic: () => style('i', 'Italic.', 'Upright again.', 'Underline'), Underline: () => style('u', 'Underlined.', 'No line.', 'Select All'),
+      Save() { finish(); box.animate([{ opacity: .4 }, { opacity: 1 }], 350); return ['Saved.', 'Copy'] },
       'Select All'() { finish(); lines.forEach(l => { l.s = true }); draw(); return ['Chose everything.', 'Bold'] },
       Undo() {
         finish()
@@ -290,7 +284,7 @@ const Call = (() => {
         finish()
         if (!future.length) return ['Nothing to redo. Tap the key to undo something first.', 'Undo']
         past.push(copyOf()); lines = JSON.parse(future.pop()); draw()
-        return ['Redone. One key, two actions.', 'Copy']
+        return ['Redone. One key, two actions.', 'Bold']
       },
       type(key) {
         finish()
@@ -309,6 +303,12 @@ const Call = (() => {
         }
         lines.forEach(l => { l.s = false }); draw(true)
       },
+    }
+    function style(which, on, off, next) {
+      finish()
+      const list = chosen().length ? chosen() : lines.slice(-1), set = !list.every(l => l[which])
+      remember(); list.forEach(l => { l[which] = set; l.s = true }); draw()
+      return [set ? on : off, next]
     }
     function full() { return ['That’s a full page. Undo a few.', 'Undo'] }
   })()
@@ -375,7 +375,7 @@ const Call = (() => {
       'Next Tab'() {
         if (tabs.length < 2) return ['There’s only one tab. Open another.', 'New Tab']
         stopFinding(); now = (now + 1) % tabs.length; draw()
-        return ['Next tab.', 'Zoom In']
+        return ['Next tab.', 'Bigger']
       },
       Find() {
         if (tabs[now].site === null) return ['A blank tab has no ducks. Open a site first.', 'Daily Duck']
@@ -399,12 +399,19 @@ const Call = (() => {
         draw()
         return ['Straight to your favourite site.', 'Find']
       },
-      'Zoom In'() { if (zoom >= 2) return ['That’s as close as it gets. Hold to zoom out.', 'Zoom In']; this.zoomBy(0.25); return ['Closer. Hold the key to go back out.', 'Zoom In'] },
+      'Bigger'() { if (zoom >= 2) return ['That’s as close as it gets. Hold to zoom out.', 'Bigger']; this.zoomBy(0.25); return ['Closer. Hold the key to go back out.', 'Bigger'] },
       zoomOut() { this.zoomBy(-2); this.zoomBy(0.3); return ['Back to normal size.', 'New Tab'] },
     }
   })()
   const scrollIn = (el, top) => el.scrollTo({ top, behavior: still.matches ? 'auto' : 'smooth' })
 
+  const filming = () => { const el = $('film').querySelector('.hero-key'); return el.getAnimations() }
+  const Film = {
+    Play() { const list = filming(), on = list.some(a => a.playState === 'running'); list.forEach(a => on ? a.pause() : a.play()); return [on ? 'Paused the film.' : 'And… action.', 'Full Screen'] },
+    'Full Screen'() { const full = apps.film.win.classList.toggle('full'); place('film', full ? [0, 0, 100, 100] : apps.film.at); return [full ? 'Full screen.' : 'Back in its window.', 'Forward'] },
+    Back() { filming().forEach(a => { a.currentTime = Math.max(0, a.currentTime - 1400) }); return ['Back a bit.', 'Play'] },
+    Forward() { filming().forEach(a => { a.currentTime += 1400 }); return ['Skipped ahead.', 'Play'] },
+  }
   $('film').innerHTML = '<div class="moon"></div><div class="hill"></div><div class="hill near"></div><div class="hero-key"></div><b>The Long Press</b>'
 
   let heard
@@ -419,14 +426,14 @@ const Call = (() => {
   // Files on the desktop
   const files = []
   let toasted
-  function save(name, kind, tint) {
+  function save(name, kind, tint, from = 'Received from your iPad') {
     const el = make('button', 'file', `<i style="background:${tints[tint][0]};color:${tints[tint][2]}">${icon(kind)}</i><span>${name}</span>`)
     el.setAttribute('aria-label', 'Open ' + name)
     el.onclick = () => look(name, kind, tint)
     $('files').append(el); files.push(el)
     if (files.length > 3) files.shift().remove()
     const toast = $('toast')
-    toast.innerHTML = el.querySelector('i').outerHTML + `<span><b>${name}</b>${kind === 'shot' ? 'Saved to the desktop' : 'Received from your iPad'}</span>`
+    toast.innerHTML = el.querySelector('i').outerHTML + `<span><b>${name}</b>${kind === 'shot' ? 'Saved to the desktop' : from}</span>`
     toast.onclick = () => { look(name, kind, tint); toast.classList.remove('on') }
     toast.classList.add('on')
     clearTimeout(toasted); toasted = setTimeout(() => toast.classList.remove('on'), 4500)
@@ -455,7 +462,7 @@ const Call = (() => {
     $('search').classList.add('on')
   }
 
-  // MARK: Pages of keys
+  // MARK: Whole-computer actions
   /// Counts up whenever something else is pressed, which stops a routine that's still running.
   let run = 0
   function halt() { run++; Notes.finish(); hideSwitcher() }
@@ -463,7 +470,6 @@ const Call = (() => {
   /// Several steps from one key, one after another.
   async function routine(steps, text, next) {
     const mine = ++run
-    clearTimeout(followed)
     done('routine')
     hint()
     for (const [i, [name, act]] of steps.entries()) {
@@ -498,8 +504,7 @@ const Call = (() => {
     Search() {
       if (query !== null) { hideSearch(); return ['Closed Search.', 'Screenshot'] }
       query = ''; drawSearch()
-      hint(); $('tools').querySelector('[data-pane=board]').classList.add('next')
-      return ['Search is open. Type with the pad’s keyboard.', 'board']
+      return ['Search is open. Type with the pad’s keyboard.', 'Keyboard']
     },
     Screenshot() {
       const flash = $('flash')
@@ -516,414 +521,31 @@ const Call = (() => {
   }
   for (const name of ['Quieter', 'Mute', 'Louder']) { const act = Music[name]; Music[name] = () => { const said = act(); showVolume(); return said } }
 
-  const key = (name, symbol, tint, feel, combo, act, hold) => ({ name, symbol, tint, feel, combo, act, hold })
-  const from = (set, ...list) => list.map(([name, symbol, tint, feel, combo, hold]) => key(name, symbol, tint, feel, combo, () => set[name](), hold))
-  const pages = [
-    { name: 'Desk', icon: 'desk', tint: 'blue', start: 'Start Work', keys: from(Desk,
-      ['Start Work', 'rocket', 'gold', 'thock', []], ['Movie Night', 'film', 'red', 'thock', []], ['Switch App', 'switch', 'orange', 'tactile', isApple ? ['⌘', 'Tab'] : ['Alt', 'Tab']],
-      ['Search', 'search', 'violet', 'glass', isApple ? ['⌘', 'Space'] : ['Win', 'S']], ['Screenshot', 'shot', 'pink', 'clicky', isApple ? ['⌘', '⇧', '3'] : ['PrtSc']], ['Desktop', 'desk', 'blue', 'tactile', isApple ? ['fn', 'F11'] : ['Win', 'D']]) },
-    { name: 'Notes', app: 'notes', icon: 'write', tint: 'gold', start: 'Reply', keys: from(Notes,
-      ['Copy', 'copy', 'blue', 'tactile', [mod, 'C']], ['Paste', 'paste', 'blue', 'tactile', [mod, 'V']], ['Undo', 'undo', 'gold', 'bubble', [mod, 'Z'], { combo: [mod, shift, 'Z'], act: Notes.Redo }],
-      ['Bold', 'bold', 'orange', 'clicky', [mod, 'B']], ['Select All', 'all', 'green', 'glass', [mod, 'A']], ['Reply', 'chat', 'violet', 'thock', ['Text']]) },
-    { name: 'Browser', app: 'browser', icon: 'globe', tint: 'green', start: 'Find', keys: from(Browser,
-      ['New Tab', 'newtab', 'green', 'tactile', [mod, 'T']], ['Close Tab', 'close', 'red', 'clicky', [mod, 'W'], { combo: [mod, shift, 'T'], act: Browser.reopen }], ['Next Tab', 'tabs', 'blue', 'tactile', ['Ctrl', 'Tab']],
-      ['Find', 'find', 'violet', 'glass', [mod, 'F']], ['Zoom In', 'zoom', 'pink', 'bubble', [mod, '+'], { combo: [mod, '0'], act: () => Browser.zoomOut() }], ['Daily Duck', 'duck', 'gold', 'thock', ['Open']]) },
-    { name: 'Music', app: 'music', icon: 'note', tint: 'pink', start: 'Play', keys: from(Music,
-      ['Previous', 'prev', 'violet', 'glass', ['⏮']], ['Play', 'play', 'pink', 'thock', ['⏯']], ['Next', 'next', 'violet', 'glass', ['⏭']],
-      ['Quieter', 'quieter', 'blue', 'tactile', ['Vol −']], ['Mute', 'mute', 'red', 'clicky', ['Mute']], ['Louder', 'louder', 'blue', 'tactile', ['Vol +']]) },
-    { name: 'Call', app: 'call', icon: 'camera', tint: 'violet', start: 'Raise Hand', keys: from(Call,
-      ['Mute', 'micoff', 'red', 'clicky', zoomKey(['⌘', '⇧', 'A'], 'A')], ['Camera', 'camera', 'blue', 'tactile', zoomKey(['⌘', '⇧', 'V'], 'V')], ['Raise Hand', 'hand', 'gold', 'bubble', zoomKey(['⌥', 'Y'], 'Y')],
-      ['Share Screen', 'screen', 'green', 'thock', zoomKey(['⌘', '⇧', 'S'], 'S')], ['On My Way', 'chat', 'violet', 'glass', ['Text']], ['Leave', 'leave', 'orange', 'clicky', zoomKey(['⌘', 'W'], 'Q')]) },
-  ]
-  let current = 0
-
   function say(keys, text) {
     $('combo').innerHTML = keys.map(k => `<kbd>${k}</kbd>`).join('')
     $('combo').hidden = !keys.length
     $('said').textContent = text
   }
-  /// Rings what's worth trying next: a key on this page, or something else on the pad.
-  function hint(name) {
-    pad.querySelectorAll('.next').forEach(el => el.classList.remove('next'))
-    if (name) (pad.querySelector(`.page:not([hidden]) [data-k="${name}"]`) || pad.querySelector(`[data-pane="${name}"]`))?.classList.add('next')
-  }
-  function press(page, k, held) {
-    halt()
-    if (k.name !== 'Search') hideSearch()
-    if (page.app && front() !== page.app) open(page.app)
-    if (page.app) desktop.classList.remove('bare')
-    if (held) done('hold')
-    const said = (held ? k.hold : k).act()
-    if (!Array.isArray(said)) return
-    say(held ? k.hold.combo : k.combo, said[0]); hint(said[1])
-  }
-
-  const holdTime = 460
-  function cap(page, k) {
-    const el = make('button', 'key', `<span class="cap">${icon(k.symbol)}<span></span>${page.app === 'music' && k.name === 'Mute' ? `<i class="badge">${icon('mute')}</i>` : ''}</span>`)
-    el.querySelector('.cap > span').textContent = k.name
-    el.dataset.k = k.name
-    if (page.app === 'music' && k.name === 'Mute') el.dataset.mutes = ''
-    paint(el, k.tint)
-    pressable(el, k.feel, tints[k.tint][0], 0.9)
-    let timer, held = false, x = null, swiped = false
-    const release = () => { clearTimeout(timer); el.classList.remove('charging') }
-    const lift = () => { release(); x = null }
-    if (k.hold) {
-      el.firstChild.append(make('span', 'ring', '<svg aria-hidden="true"><rect pathLength="1"/></svg>'))
-      el.setAttribute('aria-description', 'Hold for a second action')
-    }
-    const charge = () => {
-      held = false
-      if (!k.hold) return
-      release()
-      el.classList.add('charging')
-      timer = setTimeout(() => { held = true; Sound.play(k.feel); release(); press(page, k, true) }, holdTime)
-    }
-    el.addEventListener('pointerdown', e => { if (e.button) return; x = e.clientX; swiped = false; charge() })
-    // A swipe turns the page, and never presses the key it began on.
-    el.addEventListener('pointermove', e => {
-      if (x === null || Math.abs(e.clientX - x) < 44) return
-      const to = current + (e.clientX < x ? 1 : -1)
-      swiped = true; lift()
-      if (pages[to]) choose(to)
-    })
-    el.addEventListener('keydown', e => { if (e.key === ' ' && !e.repeat) { swiped = false; charge() } })
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'keyup', 'blur']) el.addEventListener(type, lift)
-    el.addEventListener('contextmenu', e => { if (k.hold) e.preventDefault() })
-    el.onclick = () => { if (!held && !swiped) press(page, k); held = swiped = false }
-    return el
-  }
-
-  const bar = $('pages'), panes = $('panes'), keysPane = panes.querySelector('[data-is=keys]')
-  function build() {
-    bar.classList.toggle('many', pages.length > 5)
-    bar.innerHTML = ''; keysPane.innerHTML = ''
-    pages.forEach((page, n) => {
-      const b = make('button', '', icon(page.icon) + `<span>${page.name}</span>`)
-      b.setAttribute('role', 'radio'); b.setAttribute('aria-label', page.name); b.setAttribute('aria-checked', n === current)
-      b.style.setProperty('--on', tints[page.tint][0])
-      bar.append(b)
-      const el = make('div', 'page')
-      el.hidden = n !== current
-      page.keys.forEach(k => el.append(cap(page, k)))
-      keysPane.append(el)
-    })
-    radios(bar, el => { const n = [...bar.children].indexOf(el); if (n !== current) choose(n) })
-    mark()
-    Tune.show()
-  }
-  const mark = () => [...bar.children].forEach((b, i) => { b.setAttribute('aria-checked', i === current); b.tabIndex = i === current ? 0 : -1 })
-  function turnTo(n) {
-    pad.style.setProperty('--from', n < current ? '-28px' : '28px')
-    current = n
-    ;[...keysPane.children].forEach((el, i) => { el.hidden = i !== n })
-    mark()
-  }
-  /// Someone chose a page, so its app comes along.
-  function choose(n) {
-    halt(); clearTimeout(followed); turnTo(n)
-    const page = pages[n]
-    if (page.app) open(page.app, { follow: false })
-    say([], page.app ? `Your ${page.name} keys. Try ${page.start}.` : page.own ? 'Keys you made yourself.' : `Keys for the whole computer. Try ${page.start}.`)
-    hint(page.start)
-  }
-
-  // MARK: Panes
-  const titles = { board: 'Keyboard', send: 'Send', maker: 'New key', playing: 'Now playing' }
-  let pane = 'keys'
-  function show(name) {
-    pane = name
-    pad.dataset.pane = name
-    for (const el of panes.children) el.classList.toggle('on', el.dataset.is === name)
-    for (const el of pad.querySelectorAll('[data-pane]')) el.setAttribute('aria-pressed', el.dataset.pane === name)
-    $('panename').textContent = titles[name] || ''
-    hint()
-    if (name === 'dial') { ready('browser', modes[mode].needs); dialShow(); say([], modes[mode].hint) }
-    if (name === 'track') { say([], 'Drag to move the pointer. Tap to click.'); $('pointer').classList.add('on') } else $('pointer').classList.remove('on')
-    if (name === 'board') { if (query === null) ready('notes', true); say([], query === null ? 'Type something. It goes straight into Notes.' : 'Type an app’s name, then press ↵.'); panes.querySelector('[data-is=board]').focus({ preventScroll: true }) }
-    if (name === 'send') say([], 'Pick something on the pad to send across.')
-    if (name === 'playing') say([], Tune.playing ? 'Playing from the computer, controlled from the pad.' : 'Press play. The song shows on the pad too.')
-    if (name === 'maker') say([], 'Tap what the key should do, in order.')
-  }
   /// Brings an app up for a control that needs it, without fuss if it's already there.
-  const ready = (id, needed) => { if (needed && (front() !== id || desktop.classList.contains('bare'))) open(id) }
-  pad.querySelectorAll('[data-pane]').forEach(el => {
-    el.onclick = () => { halt(); show(pane === el.dataset.pane ? 'keys' : el.dataset.pane) }
-  })
-  $('done').onclick = () => { show('keys'); hint(pages[current].start) }
+  const ready = id => { if (front() !== id || desktop.classList.contains('bare')) open(id) }
+  /// Typing, wherever it would go: into Search, or into Notes. ⌫, ↵ and esc are keys.
+  function type(key) {
+    if (query !== null) {
+      if (key === 'esc') { hideSearch(); say([], 'Closed Search.') }
+      else if (key === '↵') $('search').querySelector('button')?.click()
+      else { query = key === '⌫' ? query.slice(0, -1) : (query + key).slice(0, 18); drawSearch() }
+      return
+    }
+    if (key === 'esc') { if (front() === 'film') close('film'); return }
+    ready('notes'); Notes.type(key)
+  }
+  Object.assign(Computer, { screen, desktop, apps, open, close, front, say, halt, ready, routine, save, showVolume, type, hideSearch, Notes, Browser, Music, Call, Desk, Film,
+    get searching() { return query !== null } })
 
-  // Dial
-  let mode = 'Volume'
-  const reach = () => Math.max(Browser.view.scrollHeight - Browser.view.clientHeight, 1)
-  const modes = {
-    Volume: { hint: 'Spin it to change the volume. A flick keeps it going.', level: () => Tune.volume, turn(by) { Tune.set(Tune.volume + by / (Math.PI * 2)); showVolume() } },
-    Scroll: { hint: 'Spin it to roll through the page.', needs: true, level: () => Browser.view.scrollTop / reach(), turn(by) { Browser.view.scrollTop += by * 60 } },
-    Zoom: { hint: 'Spin it to zoom in on the page.', needs: true, level: () => Browser.zoom, turn(by) { Browser.zoomBy(by * 0.2) } },
-  }
-  const dialShow = () => knob.show(modes[mode].level(), mode)
-  const knob = dial($('padknob'), by => { ready('browser', modes[mode].needs); modes[mode].turn(by); dialShow(); done('dial') })
-  radios($('dials'), el => {
-    mode = el.dataset.mode; knob.stop()
-    setIcon($('padknobicon'), mode.toLowerCase()); $('padknobname').textContent = mode
-    ready('browser', modes[mode].needs); dialShow(); say([], modes[mode].hint)
-  })
-
-  // Trackpad
-  {
-    const surface = $('padsurface'), pointerEl = $('pointer'), fingers = new Map()
-    let x = 0.5, y = 0.55, vx = 0, vy = 0, last, travelled = 0, began = 0, most = 0
-    const put = () => { pointerEl.style.left = x * 100 + '%'; pointerEl.style.top = y * 100 + '%' }
-    const move = (dx, dy) => { x = clamp(x + dx / screen.clientWidth, 0, 0.98); y = clamp(y + dy / screen.clientHeight, 0, 0.97); put(); Sea.wake() }
-    const under = () => { const r = screen.getBoundingClientRect(); return document.elementFromPoint(r.left + x * r.width + 1, r.top + y * r.height + 1) }
-    const scroll = by => { const el = under()?.closest('.page-in, #notes'); if (el) el.scrollTop += by }
-    const finger = e => { const r = surface.getBoundingClientRect(); surface.style.setProperty('--x', e.clientX - r.left + 'px'); surface.style.setProperty('--y', e.clientY - r.top + 'px') }
-    function click() {
-      const el = under()
-      pointerEl.animate([{ scale: 1 }, { scale: .78 }, { scale: 1 }], 180)
-      Sound.play('glass')
-      if (!el || !screen.contains(el)) return
-      const target = el.closest('button, [data-tap], .win')
-      done('track')
-      if (!target) { say([], 'Click! Try something in a window.'); return }
-      if (target.matches('.win')) say([], `Clicked in ${apps[target.dataset.win].name}.`)
-      target.click()
-    }
-    surface.onpointerdown = e => {
-      surface.setPointerCapture(e.pointerId)
-      fingers.set(e.pointerId, e)
-      most = fingers.size === 1 ? 1 : Math.max(most, fingers.size)
-      if (fingers.size === 1) { travelled = Math.hypot(vx, vy) > 60 ? 99 : 0; began = e.timeStamp; last = e }
-      vx = vy = 0; finger(e); surface.classList.add('down', 'used')
-    }
-    surface.onpointermove = e => {
-      const before = fingers.get(e.pointerId)
-      if (!before) return
-      fingers.set(e.pointerId, e)
-      const dx = (e.clientX - before.clientX) * 1.5, dy = (e.clientY - before.clientY) * 1.5, dt = Math.max(e.timeStamp - before.timeStamp, 1) / 1000
-      travelled += Math.hypot(dx, dy)
-      if (fingers.size > 1) return scroll(-dy / 1.5)
-      vx = vx * 0.6 + dx / dt * 0.4; vy = vy * 0.6 + dy / dt * 0.4
-      last = e; finger(e); move(dx, dy)
-    }
-    surface.onpointerup = surface.onpointercancel = e => {
-      if (!fingers.delete(e.pointerId) || fingers.size) return
-      surface.classList.remove('down')
-      if (e.type === 'pointerup' && most === 1 && travelled < 7 && e.timeStamp - began < 400) { vx = vy = 0; click() }
-      else if (most > 1 || e.timeStamp - last.timeStamp > 80) vx = vy = 0
-      Sea.wake()
-    }
-    surface.onkeydown = e => {
-      const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
-      if (by) { e.preventDefault(); move(by[0] * 24, by[1] * 24) }
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click() }
-    }
-    Sea.before.push(dt => {
-      if (fingers.size || Math.hypot(vx, vy) < 8) return
-      const keep = Math.pow(0.05, dt)
-      vx *= keep; vy *= keep
-      move(vx * dt, vy * dt)
-    })
-    put()
-  }
-
-  // Keyboard
-  {
-    const board = panes.querySelector('[data-is=board]')
-    let capital = false
-    const letters = ['qwertyuiop', 'asdfghjkl', '⇧zxcvbnm⌫']
-    const press = k => {
-      if (k === '⇧') { capital = !capital; board.classList.toggle('capital', capital); return }
-      const out = capital ? k.toUpperCase() : k
-      if (capital) { capital = false; board.classList.remove('capital') }
-      done('board')
-      if (query !== null) {
-        if (k === 'esc') { hideSearch(); say([], 'Closed Search.'); return }
-        if (k === '↵') { $('search').querySelector('button')?.click(); return }
-        query = k === '⌫' ? query.slice(0, -1) : (query + out).slice(0, 18)
-        drawSearch(); return
-      }
-      if (k === 'esc') { if (front() === 'film') close('film'); say(['Esc'], 'Esc, Tab, arrows and modifiers are there too.'); return }
-      ready('notes', true); Notes.type(out)
-    }
-    const row = (list, className = '') => {
-      const el = make('div', 'keyrow ' + className)
-      for (const k of list) {
-        const b = make('button', 'key' + ({ '⇧': ' broad shift', '⌫': ' broad', '↵': ' broader', esc: ' broader', ' ': ' spacebar' }[k] || ''), `<span class="cap">${k === ' ' ? '' : k}</span>`)
-        b.setAttribute('aria-label', { '⇧': 'Shift', '⌫': 'Delete', '↵': 'Return', esc: 'Escape', ' ': 'Space' }[k] || k)
-        pressable(b, 'glass', tints.blue[0], 0.4)
-        // Runs as the finger lands, so fast typing never drops a letter. The board keeps the focus, for a real keyboard.
-        b.addEventListener('pointerdown', e => { if (!e.button) press(k) })
-        b.onmousedown = e => { e.preventDefault(); board.focus({ preventScroll: true }) }
-        b.onclick = e => { if (!e.detail) press(k) }
-        el.append(b)
-      }
-      board.append(el)
-    }
-    letters.forEach(l => row([...l]))
-    row(['esc', ',', ' ', '.', '↵'])
-    // A visitor's own keyboard works too.
-    board.onkeydown = e => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.target !== board && (e.key === 'Enter' || e.key === ' ')) return
-      const k = { Backspace: '⌫', Enter: '↵', Escape: 'esc' }[e.key] || (e.key.length === 1 ? e.key : null)
-      if (k) { e.preventDefault(); press(k) }
-    }
-  }
-
-  // Send
-  {
-    const box = panes.querySelector('[data-is=send]')
-    const fly = async (el, symbol, tint) => {
-      const a = el.getBoundingClientRect(), b = screen.getBoundingClientRect(), chip = make('div', 'flying', icon(symbol))
-      chip.style.cssText = `left:${a.left + a.width / 2 + scrollX}px;top:${a.top + a.height / 2 + scrollY}px;background:${tints[tint][0]};color:${tints[tint][2]}`
-      document.body.append(chip)
-      const x = b.left + b.width * 0.8 - a.left - a.width / 2, y = b.top + b.height * 0.15 - a.top - a.height / 2
-      await chip.animate([{ transform: 'scale(.4)' }, { transform: `translate(${x * 0.4}px, ${y * 0.4 - 50}px) scale(1.25)`, offset: 0.45 }, { transform: `translate(${x}px, ${y}px) scale(.6)` }], { duration: still.matches ? 1 : 720, easing: 'ease-in-out' }).finished
-      chip.remove()
-      Sound.play('bubble', true)
-      done('send')
-    }
-    const item = (name, symbol, tint, land) => {
-      const el = make('button', 'key', `<span class="cap">${icon(symbol)}<span>${name}</span></span>`)
-      paint(el, tint); pressable(el, 'bubble', tints[tint][0], 0.7)
-      el.onclick = async () => { halt(); say([], 'Sending…'); await fly(el, symbol, tint); land() }
-      box.append(el)
-    }
-    item('Photo', 'photo', 'pink', () => { save('Pond.jpg', 'photo', 'green'); say([], 'It’s in Downloads. Click it to take a look.') })
-    item('File', 'file', 'gold', () => { save('Guests.pdf', 'file', 'gold'); say([], 'It’s in Downloads, straight over your own network.') })
-    item('Clipboard', 'paste', 'violet', () => {
-      Notes.clipboard = 'Dessert: 12 Mill Lane, ring twice'
-      show('keys'); open('notes', { follow: false }); turnTo(1)
-      say([], 'Copied on the iPad, ready on the computer. Press Paste.'); hint('Paste')
-    })
-  }
-
-  // Now playing
-  const NowPlaying = () => {
-    const pill = $('pill')
-    pill.classList.toggle('playing', Tune.playing)
-    pill.querySelector('span').textContent = Tune.playing ? Tune.name : 'My computer'
-    pad.style.setProperty('--song', Tune.color)
-    $('nowname').textContent = Tune.name
-    $('nowstate').textContent = Tune.playing ? 'Playing on your computer' : 'Paused'
-    if (pane === 'dial' && mode === 'Volume') dialShow()
-  }
-  for (const [name, symbol, tint] of [['Previous', 'prev', 'violet'], ['Play', 'play', 'pink'], ['Next', 'next', 'violet']]) {
-    const el = make('button', 'key', `<span class="cap">${icon(symbol)}</span>`)
-    el.setAttribute('aria-label', name)
-    paint(el, tint); pressable(el, 'glass', tints[tint][0], 0.6)
-    el.onclick = () => { const [text] = Music[name](); say([], text) }
-    $('nowkeys').append(el)
-  }
-
-  // MARK: Make a key
-  {
-    const moves = [
-      ['Open Notes', 'write', () => open('notes', { follow: false })], ['Open Browser', 'globe', () => open('browser', { follow: false })],
-      ['Join the call', 'camera', () => open('call', { follow: false })], ['Side by side', 'split', () => { open('browser', { at: [51, 4, 46, 92], follow: false }); open('notes', { at: [3, 4, 46, 92], follow: false }) }],
-      ['Play music', 'play', () => Tune.play(true)], ['Pause music', 'mute', () => Tune.play(false)], ['Turn it up', 'louder', () => { Tune.turn(0.2); showVolume() }],
-      ['Type “Hello!”', 'chat', () => { open('notes', { follow: false }); Notes.write('Hello!') }], ['New tab', 'newtab', () => { open('browser', { follow: false }); Browser['New Tab']() }],
-      ['Raise hand', 'hand', () => { open('call', { follow: false }); Call['Raise Hand']() }], ['Screenshot', 'shot', () => Desk.Screenshot()], ['Play a film', 'film', () => open('film', { follow: false })],
-    ]
-    let chosen = [], tint = 'violet'
-    const preview = $('preview'), name = $('keyname')
-    function draw() {
-      const first = moves[chosen[0]]
-      paint(preview, tint)
-      preview.innerHTML = `<span class="cap">${icon(first ? first[1] : 'plus')}<span></span></span>`
-      preview.querySelector('.cap > span').textContent = name.value.trim() || first?.[0] || 'New key'
-      name.placeholder = first?.[0] || 'Name it'
-      ;[...$('moves').children].forEach((el, i) => {
-        const n = chosen.indexOf(i)
-        el.setAttribute('aria-pressed', n >= 0)
-        el.querySelector('i').innerHTML = n >= 0 ? n + 1 : icon(moves[i][1])
-      })
-      ;[...$('swatches').children].forEach(el => el.setAttribute('aria-checked', el.dataset.tint === tint))
-      $('add').disabled = !chosen.length
-    }
-    moves.forEach(([label], i) => {
-      const el = make('button', '', `<i></i>${label}`)
-      el.onclick = () => {
-        if (chosen.includes(i)) chosen = chosen.filter(n => n !== i)
-        else if (chosen.length < 5) chosen.push(i)
-        else return say([], 'Five steps is plenty for one key here.')
-        Sound.play('glass'); draw()
-        say([], chosen.length > 1 ? `${chosen.length} steps, in that order.` : chosen.length ? 'Add another step, or press Add Key.' : 'Tap what the key should do, in order.')
-      }
-      $('moves').append(el)
-    })
-    for (const t of Object.keys(tints)) {
-      const el = make('button', '')
-      el.dataset.tint = t; el.style.background = tints[t][0]
-      el.setAttribute('aria-label', t)
-      $('swatches').append(el)
-    }
-    radios($('swatches'), el => { tint = el.dataset.tint; draw() })
-    name.oninput = draw
-    pressable(preview, 'thock', '#9479FF', 0.8)
-    pressable($('add'), 'tactile', '#FFC93C', 0.8)
-    paint($('add'), 'gold')
-    $('add').onclick = () => {
-      if (!chosen.length) return
-      const steps = chosen.map(i => [moves[i][0], moves[i][2]]), label = name.value.trim() || steps[0][0]
-      let n = pages.findIndex(p => p.own)
-      if (n < 0) n = pages.push({ name: 'Mine', own: true, icon: 'heart', tint: 'orange', keys: [] }) - 1
-      const { keys } = pages[n]
-      if (keys.length > 5) keys.shift()
-      keys.push(key(label, moves[chosen[0]][1], tint, 'thock', [], () => routine(steps, steps.length > 1 ? 'All done, from a key you made.' : 'Done, from a key you made.')))
-      pages[n].start = label
-      chosen = []; name.value = ''; draw()
-      current = n; build(); show('keys')
-      done('maker')
-      say([], `There it is. Press ${label}.`)
-      keysPane.children[n].lastChild.classList.add('next')
-    }
-    draw()
-  }
-
-  // MARK: Things to try
-  const cues = [
-    ['routine', 'Run a routine', 'rocket', () => { show('keys'); choose(0); hint('Start Work'); say([], 'Start Work does four things. Press it.') }],
-    ['hold', 'Hold a key', 'hold', () => { show('keys'); choose(2); hint('Close Tab'); say([], 'Tap Close Tab, then hold it to get the tab back.') }],
-    ['dial', 'Spin the dial', 'dial', () => { show('dial') }],
-    ['track', 'Click with the trackpad', 'track', () => show('track')],
-    ['board', 'Type', 'keyboard', () => show('board')],
-    ['send', 'Send a photo', 'photo', () => { show('send') }],
-    ['maker', 'Make your own key', 'plus', () => show('maker')],
-  ]
-  for (const [id, label, symbol, go] of cues) {
-    const el = make('button', '', `<i>${icon(symbol)}</i>${label}`)
-    el.dataset.cue = id
-    el.onclick = () => { halt(); go(); if (innerWidth < 900) $('mac').scrollIntoView({ block: 'start' }) }
-    $('cues').append(el)
-  }
-  function done(id) {
-    const el = $('cues').querySelector(`[data-cue=${id}]`)
-    if (el.classList.contains('did')) return
-    el.classList.add('did')
-    el.querySelector('i').innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 5 5 9-11"/></svg>'
-    el.setAttribute('aria-label', el.textContent + ', done')
-    if ($('cues').querySelectorAll('.did').length < cues.length) return
-    const r = pad.getBoundingClientRect()
-    ;['#FFC93C', '#FF4F79', '#4CCB9A'].forEach((c, i) => setTimeout(() => Sea.ripple(r.left + r.width / 2, r.top + r.height / 2, 1.9, c), i * 260))
-  }
-
-  // MARK: Begin
-  Tune.changed = NowPlaying
   place('browser', apps.browser.at); place('notes', apps.notes.at)
   stack = ['browser', 'notes']
-  arrange(); build(); show('keys')
+  arrange()
   say([], 'Press any key on the pad.')
-  hint('Start Work')
-  // The ring starts from the middle of the bottom edge, which is a different way round on every shape of key.
-  new ResizeObserver(() => {
-    const el = keysPane.querySelector('.page:not([hidden]) .cap')
-    if (!el) return
-    const w = el.clientWidth - 14, h = el.clientHeight - 14, r = Math.min(w, h) * 0.24, around = 2 * (w + h) - 8 * r + 2 * Math.PI * r
-    pad.style.setProperty('--r-in', r + 'px')
-    pad.style.setProperty('--foot', 0.5 + (w / 2 - r) / around)
-  }).observe(pad)
   // Music never plays on where it can't be seen.
   const stop = () => { if (Tune.playing) { Tune.play(false); say([], 'Paused while you were away.') } }
   new IntersectionObserver(e => { if (!e[0].isIntersecting) stop() }).observe($('mac'))

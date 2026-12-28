@@ -69,105 +69,10 @@ section { position: relative; min-height: 100vh; min-height: 100svh; padding: 20
 .cues i { width: 30px; height: 30px; border-radius: 50%; background: #DCE7FB; font-size: 14px; transition: background .3s }
 .cues .did i { background: #4CCB9A }
 
-.desk { display: grid; grid-template-columns: 1.08fr 1fr; gap: clamp(20px, 3vw, 48px); align-items: stretch }
-.pad { --d: 9px; background: #131A29; color: #fff; border-radius: 44px; padding: clamp(14px, 1.5vw, 24px); display: flex; flex-direction: column; gap: clamp(10px, 1vw, 16px); box-shadow: 0 0 0 7px #000, 0 20px 0 7px #A9BCE2; min-width: 0; user-select: none; -webkit-user-select: none; container: pad / inline-size }
-.pad .next { outline: 3px solid #fff; outline-offset: 3px }
-.top, .middle { display: flex; align-items: center; gap: 10px }
-.group { display: flex; background: #262E40; border-radius: 99px; padding: 4px }
-.group button { width: 42px; height: 36px; border-radius: 99px; display: grid; place-items: center; font-size: 16px }
-.group [aria-pressed=true] { background: #fff; color: #131A29 }
-#pill { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px 0 14px; border-radius: 99px; background: #262E40; font-weight: 700; font-size: 15px; min-width: 0; margin-right: auto }
-#pill i { flex: none; width: 11px; height: 11px; border-radius: 50%; background: #4CCB9A; transition: width .35s var(--spring), height .35s var(--spring) }
-#pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-#pill.playing { padding-left: 7px }
-#pill.playing i { width: 30px; height: 30px; border-radius: 10px; background: var(--song) }
-.middle { justify-content: center; min-height: 46px }
-.pad .pills { background: #262E40; padding: 4px }
-.pad .pills button { padding: 8px 14px; font-size: 15px }
-.pad .pills [aria-checked=true] { color: #101C38 }
-#dials, #panename, #done { display: none }
-.pad[data-pane=dial] #dials { display: flex }
-.pad:not([data-pane=keys]) #pages { display: none }
-.pad:is([data-pane=board], [data-pane=send], [data-pane=maker], [data-pane=playing]) :is(#panename, #done) { display: block }
-#panename { font: 850 21px Anybody, sans-serif; letter-spacing: -.02em; margin-right: auto; padding-left: 6px }
-#done { background: #fff; color: #131A29; font-weight: 750; font-size: 15px; padding: 8px 18px; border-radius: 99px }
-
-/* Every pane shares one place, and the keys always hold it open, so the pad never changes size under a finger. */
-.panes { flex: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); container-type: inline-size }
-.panes > * { grid-area: 1 / 1; min-width: 0; min-height: 0 }
-.panes > :not(.on) { display: none }
-.panes > [data-is=keys] { display: grid; align-content: center }
-.panes > [data-is=keys]:not(.on) { visibility: hidden }
-.panes > .on { animation: rise .35s var(--spring) }
-.panes > [data-is=board] { outline: none }
+.desk { display: grid; grid-template-columns: 1fr 1.36fr; gap: clamp(34px, 3.4vw, 56px); align-items: stretch }
+/* What's under the pad is in pad.css. */
+.win[hidden], #combo[hidden] { display: none !important }
 @keyframes rise { from { translate: 0 18px } }
-.page { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: clamp(12px, 1.2vw, 18px); animation: turn .35s var(--spring) }
-.page[hidden], .win[hidden], #combo[hidden] { display: none !important }
-@keyframes turn { from { translate: var(--from, 0) } }
-.pad .key { --d: inherit; touch-action: pan-y; -webkit-touch-callout: none }
-/* Never stretched: Safari would widen a stretched key to keep its shape, and push it out of the pad. */
-.page .key { width: 100%; aspect-ratio: 1.12 }
-.page .cap, [data-is=send] .cap, #preview .cap { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 12% 11% 11%; text-align: left; font-weight: 720; font-size: clamp(13px, 1.25vw, 19px); line-height: 1.1; overflow-wrap: anywhere }
-.page .cap > svg.icon, [data-is=send] .cap > svg.icon, #preview .cap > svg.icon { width: clamp(28px, 3vw, 44px); height: auto }
-.badge { position: absolute; top: 12%; right: 12%; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--k); color: var(--t); scale: 0; transition: scale .35s var(--spring) }
-.badge svg.icon { width: 1.1em }
-.key.muted .badge { scale: 1 }
-/* A short line at rest, which grows both ways into a full ring while held. */
-.ring { position: absolute; inset: 7px; pointer-events: none }
-.ring svg { width: 100%; height: 100%; overflow: visible; display: block }
-.ring rect { width: 100%; height: 100%; rx: var(--r-in, 24px); fill: none; stroke: var(--k); stroke-width: 4; stroke-linecap: round; opacity: .45; stroke-dasharray: .05 .95; stroke-dashoffset: calc(.025 - var(--foot, .6)); transition: stroke-dasharray .15s, stroke-dashoffset .15s, opacity .15s }
-.charging .ring rect { opacity: 1; stroke-dasharray: 1 0; stroke-dashoffset: calc(.5 - var(--foot, .6)); transition: stroke-dasharray .4s .06s linear, stroke-dashoffset .4s .06s linear, opacity .1s }
-
-.panes [data-is=dial].on { display: grid; place-items: center; container-type: size }
-.pad .knob { width: min(100cqw, 100cqh); background: none }
-.pad .knob line { stroke: #4A5570 } .pad .knob line.on { stroke: #F083BB }
-.pad .under { translate: 0 11px }
-.pad .knob.down .face { translate: 0 7px }
-.pad .lab { font-size: clamp(14px, 6cqmin, 20px) } .pad .lab svg.icon { width: clamp(24px, 15cqmin, 50px); height: auto }
-.pad .mark::after { width: 7px; height: 9%; margin-left: -3.5px }
-.panes [data-is=track].on { display: grid; padding-bottom: 9px }
-.pad .surface { aspect-ratio: auto; border-radius: 34px; background: #262E40; box-shadow: inset 0 3px 0 #3B4560, 0 9px 0 #0A0E18 }
-.pad .surface::before { background: #4A5878 }
-
-.panes [data-is=board].on { display: grid; grid-auto-rows: minmax(0, 1fr); gap: clamp(5px, 1.3cqw, 9px) }
-.keyrow { display: flex; justify-content: center; gap: clamp(4px, 1.1cqw, 8px) }
-.keyrow .key { --t: #46557A; --s: #0A0E18; --k: #fff; --d: 5px; --r: 12px; flex: 0 1 9.1%; min-width: 0; touch-action: manipulation }
-.keyrow .broad { flex-basis: 14% } .keyrow .broader { flex-basis: 17% } .keyrow .spacebar { flex-basis: 46% }
-.keyrow .cap { display: grid; place-items: center; font-weight: 750; font-size: clamp(14px, 3.2cqw, 19px) }
-.keyrow .key:is(:active, .down) .cap::before { inset: 4px }
-.capital .keyrow .cap { text-transform: uppercase }
-.capital .shift { --t: #fff; --k: #131A29 }
-
-.panes [data-is=send].on { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.2vw, 18px); align-items: center }
-[data-is=send] .key { width: 100%; aspect-ratio: .84 }
-.flying { position: absolute; z-index: 9; width: 74px; height: 74px; margin: -37px; border-radius: 24px; display: grid; place-items: center; font-size: 30px; pointer-events: none }
-
-.panes [data-is=playing].on { display: grid; grid-template-columns: 38cqw minmax(0, 1fr); gap: 5cqw; align-items: center }
-.art { aspect-ratio: 1; border-radius: 22%; background: var(--song); display: grid; place-items: center }
-.art i { width: 56%; aspect-ratio: 1; border-radius: 50%; border: 3.4cqw solid #131A29 }
-[data-is=playing] b { display: block; font: 900 clamp(20px, 6.2cqw, 36px)/1 Anybody, sans-serif; letter-spacing: -.02em }
-#nowstate { display: block; font-size: 15px; font-weight: 600; margin: 8px 0 18px }
-#nowkeys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
-#nowkeys .key { --r: 18px; aspect-ratio: 1.05 } #nowkeys .cap { display: grid; place-items: center; font-size: 20px }
-
-.panes [data-is=maker].on { display: grid; grid-template-columns: 30cqw minmax(0, 1fr); gap: 4cqw; align-items: center }
-.look { display: grid; gap: 16px }
-#preview { width: 100%; aspect-ratio: 1 }
-#swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px }
-#swatches button { width: 26px; height: 26px; border-radius: 50% }
-#swatches [aria-checked=true] { outline: 3px solid #fff; outline-offset: 2px }
-.does { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px }
-#moves { display: flex; flex-wrap: wrap; gap: 6px }
-#moves button { display: flex; align-items: center; gap: 6px; background: #262E40; border-radius: 99px; padding: 5px 12px 5px 5px; font-weight: 650; font-size: clamp(12.5px, 2.5cqw, 15px); line-height: 1.2 }
-#moves i { width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 800 }
-#moves [aria-pressed=true] { background: #fff; color: #131A29 } #moves [aria-pressed=true] i { background: #F9C64E }
-.finish { display: flex; gap: 10px; align-items: center }
-#keyname { flex: 1; min-width: 0; font: 650 16px Hanken, sans-serif; color: #fff; background: #262E40; border: 0; border-radius: 14px; padding: 11px 14px; user-select: text; -webkit-user-select: text }
-#keyname::placeholder { color: #A9B4CC }
-[data-is=send] .cap { font-size: clamp(12px, 4cqw, 19px) !important }
-#add { --d: 6px; --r: 16px; flex: none; font-weight: 750; font-size: 16px } #add .cap { padding: 9px 16px 10px }
-#add:disabled { opacity: .4; cursor: default }
-
 .mac { background: #3D8BFF; border-radius: 26px; box-shadow: 0 0 0 9px #101C38, 0 20px 0 9px #A9BCE2; display: flex; flex-direction: column; overflow: hidden; min-height: 420px; min-width: 0; font-size: 16px; scroll-margin-top: 20px }
 .bar { background: #fff; display: flex; align-items: center; padding: 7px 10px 7px 18px; position: relative; z-index: 1 }
 .grow { flex: 1 }
@@ -193,7 +98,7 @@ section { position: relative; min-height: 100vh; min-height: 100svh; padding: 20
 #notes { overflow: hidden; padding: 1em 1.3em }
 .app h4 { font: 900 1.6em/1.1 Anybody, sans-serif; letter-spacing: -.02em; margin-bottom: .5em }
 #notes p { padding: .18em .45em; margin: 0 -.45em; border-radius: .4em; cursor: pointer; min-height: 1.76em; overflow-wrap: anywhere }
-#notes .sel { background: #FFE29A } #notes .bold { font-weight: 850 }
+#notes .sel { background: #FFE29A } #notes .bold { font-weight: 850 } #notes .italic { font-style: italic } #notes .lined { text-decoration: underline }
 .caret { width: 2px; height: 1.1em; background: #FF4F79; vertical-align: -.2em; margin-left: 2px; animation: blink 1.1s steps(1) infinite }
 @keyframes blink { 50% { opacity: 0 } }
 
@@ -381,11 +286,7 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .big { position: relative; right: auto; top: auto; translate: none; width: min(46vw, 24svh); margin: auto }
   .desk, .split { grid-template-columns: 1fr }
   .desk { gap: 46px }
-  .mac { min-height: 0; height: 350px }
-  .pad { --d: 8px; border-radius: 34px }
-  .page .key { --r: 22px; aspect-ratio: 1.12 }
-  .page .cap, [data-is=send] .cap { font-size: clamp(12px, 3.8cqw, 19px) }
-  .pad .pills button { padding: 8px 13px }
+  .mac { min-height: 0; height: 290px }
   .split .text { order: -1 }
   .feels { grid-template-columns: 1fr 1fr }
   .feels .key { aspect-ratio: .95 }
@@ -417,11 +318,10 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .dialbox { gap: 22px }
   /* The computer and the whole pad together on one screen. */
   .desk { gap: 32px }
-  .mac { height: 246px; font-size: 13.5px }
+  .mac { height: 210px; font-size: 13px }
   .bar { padding: 3px 6px 3px 14px }
   .sent { min-height: 46px; padding: 6px 14px; gap: 9px }
   kbd { font-size: 13px; padding: 2px 7px }
-  .pad { border-radius: 28px }
   .feels .key { aspect-ratio: 1.08 }
   .wave { width: 48% }
   .feels .key:last-child .wave { width: 27% }
@@ -448,31 +348,8 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .wave, .feels .key:last-child .wave { width: 100%; margin: 0 0 auto }
   footer { margin-top: 40px }
 }
-/* On a small pad, or with a page added, only the page that's showing has its name. */
-#pages.many [aria-checked=false] span { display: none }
-@container pad (max-width: 500px) {
-  #pages [aria-checked=false] span, #pill span { display: none }
-  #pill, #pill.playing { padding: 0; justify-content: center; aspect-ratio: 1 }
-  .panes [data-is=maker].on { grid-template-columns: minmax(0, 1fr); gap: 14px }
-  .look { grid-template-columns: 92px minmax(0, 1fr) }
-  #preview { --d: 6px; --r: 20px } #preview .cap { font-size: 12.5px } #preview .cap > svg.icon { width: 26px }
-  #swatches { align-content: center; justify-content: flex-start; gap: 7px }
-  #swatches button { width: 24px; height: 24px }
-  .pad #pages.many button { padding-inline: 9px }
-  #moves button { font-size: 13px }
-}
-/* iPhone Duo's front screen: smaller keys, with room between them. */
+/* iPhone Duo's front screen. */
 @media (max-width: 699px) and (max-height: 700px) {
-  .pad { --d: 5px; padding: 11px 13px 14px; gap: 8px }
-  .group button { width: 34px; height: 28px } #pill { height: 34px; padding-inline: 11px; font-size: 13px } #pill.playing i { width: 22px; height: 22px; border-radius: 7px }
-  .middle { min-height: 34px }
-  .pad .pills button, #done { padding: 5px 11px; font-size: 13px }
-  .page { gap: 10px }
-  .page .key { --r: 16px; aspect-ratio: 1.72 }
-  .page .cap { padding: 7px 6px 7px 9px; font-size: 12px; white-space: nowrap }
-  .page .cap > svg.icon { width: 21px }
-  .ring { inset: 4px } .ring rect { stroke-width: 3 }
-  [data-is=send] .key { aspect-ratio: 1 }
   .cues { gap: 7px; margin-bottom: 26px } .cues button { font-size: 13.5px; padding: 4px 12px 4px 5px; gap: 6px } .cues i { width: 24px; height: 24px; font-size: 11px }
   .feels { grid-template-columns: 1fr; gap: 13px }
   .feels .key, .feels .key:last-child { --d: 6px; --r: 18px; aspect-ratio: auto; grid-column: auto }
@@ -482,6 +359,7 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   .feels .key:is(:active, .down) .cap::before { inset: 5px }
 }
 /* The code goes on two rows here. Matches sea.js. */
+@media (max-width: 350px) { .pills button { padding: 11px 10px } }
 @media (max-width: 559px) { #digits { height: calc(84vw + 24px) } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
