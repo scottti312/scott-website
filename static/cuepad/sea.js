@@ -1,9 +1,18 @@
 // The sea of keys behind the page: one field of solid, flat-coloured keys, drawn with plain WebGL.
 // Every key is on its own spring. Each section gives the field a shape, colours and a camera, and scrolling
-// blends from one to the next. Keys lie flat (and vanish into the background) wherever there is text: [data-calm].
+// blends from one to the next. The field is part of the page and scrolls with it, so that nothing lags behind
+// when the browser scrolls ahead of this script, as iOS does. Keys lie flat (and vanish into the background) wherever there is text: [data-calm].
 const Sea = (() => {
-  const canvas = document.getElementById('sea')
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })
+  // Safari doesn't show a canvas's new picture and its new position in the same frame, so a canvas that moved while
+  // scrolling would shake. Instead each stays put on the page, reaching past the screen, and the two take turns:
+  // the next one is drawn further along, under the first, and comes to the front once it is ready.
+  const wrap = document.querySelector('.sea')
+  const panes = [0, 1].map(() => {
+    const canvas = wrap.appendChild(document.createElement('canvas'))
+    return { canvas, at: 0, gl: canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }) }
+  })
+  const working = panes.every(p => p.gl)
+  let front = panes[0], back = panes[1], warming = 0
   const still = matchMedia('(prefers-reduced-motion: reduce)')
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
   const mix = (a, b, t) => a + (b - a) * t
@@ -13,12 +22,12 @@ const Sea = (() => {
   /// What the rest of the page can change.
   const state = { volume: 0.45, scroll: 0, zoom: 1, ball: null, code: '482913', fold: 0, foldAcross: true, music: 0 }
 
-  const N = 62, COUNT = N * N
-  const X = new Float32Array(COUNT), Z = new Float32Array(COUNT), H = new Float32Array(COUNT), V = new Float32Array(COUNT)
+  /// How far a canvas reaches past the screen, above and below, and how far the page may scroll before the next takes over.
+  const MARGIN = 300, TURN = 110
+  const N = 72, COUNT = N * N
+  const seen = new Uint8Array(COUNT), H = new Float32Array(COUNT), V = new Float32Array(COUNT)
   const LIT = new Float32Array(COUNT), R = new Float32Array(COUNT)
   for (let i = 0; i < COUNT; i++) {
-    X[i] = i % N - N / 2 + 0.5
-    Z[i] = Math.floor(i / N) - N / 2
     R[i] = Math.abs(Math.sin(i * 127.1) * 43758.5453) % 1
   }
 
@@ -61,14 +70,14 @@ const Sea = (() => {
     duo: { bg: '#4CCB9A', top: '#4CCB9A', side: '#178A5F', cam: { yaw: 0, pitch: 1.05, cells: 24 },
       shape(x, z) {
         // The field folds with the phone.
-        const d = Math.abs(state.foldAcross ? x : z)
+        const d = Math.abs(state.foldAcross ? x - fold.x : z - fold.z)
         out.h = 0.3 + 0.1 * R[out.i] + state.fold * d * 0.13
       } },
     more: { bg: '#FBE3E9', top: '#FFF1F4', side: '#E9B3C1', cam: { yaw: 0.785, pitch: 0.7, cells: 22 },
       shape(x, z) { out.h = 0.5 + 0.35 * Math.sin(x * 0.45 - z * 0.3) } },
     private: { bg: '#0C0C10', top: '#1D1D25', side: '#111116', cam: { yaw: 0, pitch: 1.08, cells: 0 },
       shape(x, z) {
-        const digit = pixels.get(Math.floor(x) + ',' + z)
+        const digit = pixels.get((x - code.x) + ',' + (z - code.z))
         out.h = 0.3
         if (digit !== undefined) { out.h = 0.8; out.keep = true; out.top = lights[digit]; out.side = lightSides[digit]; out.mix = 1 }
       } },
@@ -81,12 +90,15 @@ const Sea = (() => {
   const glyphs = { 0: '75557', 1: '26227', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 7: '71122', 8: '75757', 9: '75717' }
   const pixels = new Map()
   let columns = 24
+  /// Where the code sits in the field, and the middle of it, in keys.
+  const code = { x: 0, z: 0 }, middle = { x: 0, z: 0 }
   function layCode() {
     pixels.clear()
-    const twoRows = W < 760
+    const twoRows = W < 560
     columns = twoRows ? 11 : 24
+    middle.x = twoRows ? 0 : -0.5; middle.z = twoRows ? -0.5 : 0
     for (let d = 0; d < 6; d++) {
-      const left = twoRows ? (d % 3) * 4 - 6 : d * 4 + (d > 2 ? 1 : 0) - 12
+      const left = twoRows ? (d % 3) * 4 - 5 : d * 4 + (d > 2 ? 1 : 0) - 12
       const top = twoRows ? (d < 3 ? -6 : 1) : -2
       for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
         if (glyphs[state.code[d]][r] >> (2 - c) & 1) pixels.set((left + c) + ',' + (top + r), d)
@@ -97,40 +109,51 @@ const Sea = (() => {
   // MARK: Page
   const sections = [...document.querySelectorAll('[data-sec]')].map(el => ({ el, kind: kinds[el.dataset.sec] }))
   const calm = [...document.querySelectorAll('[data-calm]')]
-  const bigs = ['big1', 'big2'].map(id => ({ el: document.getElementById(id), h: 0, v: 0, down: false, arrow: 0, on: false }))
-  const digitsEl = document.getElementById('digits'), knobEl = document.getElementById('knob')
+  const bigs = ['big1', 'big2'].map(id => ({ el: document.getElementById(id), h: 0, k: 0, v: 0, down: false, arrow: 0, on: false }))
+  const digitsEl = document.getElementById('digits'), knobEl = document.getElementById('knob'), stageEl = document.getElementById('stage')
+  /// The ground at the middle of the screen. It moves as the page scrolls.
+  const focus = { x: 0, z: 0 }
   const cam = { yaw: 0, pitch: 1, s: 50, cx: 0, cy: 0, cos: 1, sin: 0, cp: 0, sp: 1 }
-  const centre = { x: 0, z: 0 }, ball = { x: 0, z: 0 }
+  const centre = { x: 0, z: 0 }, ball = { x: 0, z: 0 }, fold = { x: 0, z: 0 }
   const pointer = { x: -1e4, y: -1e4, gx: 1e4, gz: 1e4, on: false }
   const ripples = []
 
+  // As tall as the screen with the browser's bars away, so that showing and hiding them changes nothing here.
+  const ruler = document.createElement('div')
+  ruler.style.cssText = 'position:fixed;top:0;width:0;height:100vh;height:100lvh;visibility:hidden'
+  document.body.append(ruler)
+  let strip = 0
   function resize() {
+    const w = document.documentElement.clientWidth, h = ruler.offsetHeight || innerHeight
+    if (w === W && h === HT) return
     const dpr = Math.min(devicePixelRatio || 1, 2)
-    W = innerWidth; HT = canvas.clientHeight || innerHeight
-    canvas.width = W * dpr; canvas.height = HT * dpr
-    gl?.viewport(0, 0, canvas.width, canvas.height)
+    W = w; HT = h
+    for (const { canvas, gl } of panes) {
+      canvas.style.height = HT + MARGIN * 2 + 'px'
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round((HT + MARGIN * 2) * dpr)
+      gl?.viewport(0, 0, canvas.width, canvas.height)
+    }
+    // iPhone Duo's side bar covers a strip the page can't draw in.
+    const full = innerWidth > innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)
+    strip = navigator.maxTouchPoints > 0 && full - W > 40 && full - W < 140
+    seen.fill(0)
     layCode()
-    awake = 30
+    awake = 60
   }
 
   /// The ground under a point on the screen, for something `y` above it.
   function ground(sx, sy, to, y = 0) {
     const rx = (sx - cam.cx) / cam.s, rz = ((sy - cam.cy) / cam.s + y * cam.cp) / cam.sp
-    to.x = rx * cam.cos + rz * cam.sin
-    to.z = -rx * cam.sin + rz * cam.cos
+    to.x = focus.x + rx * cam.cos + rz * cam.sin
+    to.z = focus.z - rx * cam.sin + rz * cam.cos
     return to
   }
 
   function camera(kind) {
     const c = kind.cam, wide = Math.max(W, HT * 1.35)
-    let s = c.cells ? wide / c.cells : Math.min(W * 0.94 / (columns + 1), 64), cx = W / 2, cy = HT / 2
+    let s = c.cells ? wide / c.cells : Math.min(W * 0.94 / (columns + 1), 64)
     if (kind === kinds.dial) s *= state.zoom
-    if (kind === kinds.private) {
-      const r = digitsEl.getBoundingClientRect()
-      cy = r.top + r.height / 2 + s * 0.3
-      if (W < 760) cx += s * 0.5
-    }
-    return { yaw: c.yaw, pitch: c.pitch, s, cx, cy }
+    return { yaw: c.yaw, pitch: c.pitch, s }
   }
 
   // MARK: Drawing
@@ -138,14 +161,15 @@ const Sea = (() => {
   let used = 0
   function put(x, y, z, h, hx, hz, r, rot, top, lit, side, lip) {
     let o = used++ * FLOATS
-    data[o++] = x; data[o++] = y; data[o++] = z; data[o++] = h
+    data[o++] = x - focus.x; data[o++] = y; data[o++] = z - focus.z; data[o++] = h
     data[o++] = hx; data[o++] = hz; data[o++] = r; data[o++] = rot
     data[o++] = top[0]; data[o++] = top[1]; data[o++] = top[2]; data[o++] = lit
     data[o++] = side[0]; data[o++] = side[1]; data[o++] = side[2]; data[o] = lip
   }
 
-  let program, uniforms, buffer, vertices, vao
-  function setUp() {
+  let vertices
+  function setUp(pane) {
+    const { gl } = pane
     const shader = (type, text) => {
       const s = gl.createShader(type)
       gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + text)
@@ -153,7 +177,7 @@ const Sea = (() => {
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s))
       return s
     }
-    program = gl.createProgram()
+    const program = gl.createProgram()
     gl.attachShader(program, shader(gl.VERTEX_SHADER, `
       layout(location=0) in vec2 corner; layout(location=1) in vec3 dir;
       layout(location=2) in vec4 iPos; layout(location=3) in vec4 iBox;
@@ -193,7 +217,7 @@ const Sea = (() => {
       }`))
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
-    uniforms = Object.fromEntries(['view', 'place', 'size'].map(u => [u, gl.getUniformLocation(program, u)]))
+    const uniforms = Object.fromEntries(['view', 'place', 'size'].map(u => [u, gl.getUniformLocation(program, u)]))
 
     const ring = [], mesh = [], steps = 7
     ;[[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([a, b], q) => {
@@ -209,13 +233,12 @@ const Sea = (() => {
       mesh.push(...a, 0.998, ...a, 0, ...b, 0, ...a, 0.998, ...b, 0, ...b, 0.998)
     })
     vertices = mesh.length / 5
-    vao = gl.createVertexArray()
-    gl.bindVertexArray(vao)
+    gl.bindVertexArray(gl.createVertexArray())
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW)
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0)
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 20, 8)
-    buffer = gl.createBuffer()
+    const buffer = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW)
     for (let i = 0; i < 4; i++) {
@@ -224,6 +247,8 @@ const Sea = (() => {
       gl.vertexAttribDivisor(2 + i, 1)
     }
     gl.enable(gl.DEPTH_TEST)
+    gl.useProgram(program)
+    Object.assign(pane, { uniforms, buffer })
   }
 
   // MARK: Big key and arrow, straight from the icon
@@ -234,10 +259,11 @@ const Sea = (() => {
     if (!big.on) return
     big.q = r.width / cam.s / 3.05
     const q = big.q, rest = q * 0.95
-    if (!big.h) big.h = 0.01
-    const target = big.down ? q * 0.42 : big.arrow > 0.02 || big.shown ? rest : 0.01
-    big.v += (420 * (target - big.h) - 24 * big.v) * dt
-    big.h += big.v * dt
+    // Sprung in proportion to the key itself, so the camera zooming doesn't set it bobbing.
+    const target = big.down ? 0.42 : big.arrow > 0.02 || big.shown ? 0.95 : 0.005
+    big.v += (420 * (target - big.k) - 24 * big.v) * dt
+    big.k += big.v * dt
+    big.h = big.k * q
     ground(r.left + r.width / 2, r.top + r.height / 2, big, rest * 0.75)
     big.slide = still.matches ? 0 : (1 - big.arrow) * 34
     // It bends the arrow's height with it, as if they were one thing.
@@ -262,11 +288,12 @@ const Sea = (() => {
   // MARK: Every frame
   const HALF = 0.45, RADIUS = 0.24
   const top = [0, 0, 0], side = [0, 0, 0], bg = [0, 0, 0]
-  let last = 0, awake = 60, born = 0, lastY = -1, theme = ''
+  let last = 0, awake = 60, born = 0, lastY = -1, lastMiddle = null, theme = ''
   const before = [], rects = []
 
   function frame(now) {
     requestAnimationFrame(frame)
+    resize()
     const dt = Math.min((now - last) / 1000 || 0.016, 0.034)
     last = now
     before.forEach(f => f(dt))
@@ -284,23 +311,36 @@ const Sea = (() => {
     if (scrollY !== lastY || moving || ripples.length || pointer.moved || born < 3) awake = 40
     lastY = scrollY; pointer.moved = false
     if (awake <= 0 || document.hidden) return
-    awake--
+    // Finish handing over to the next canvas before resting.
+    if (!warming || awake > 1) awake--
     if (moving) time += dt
     born += dt
 
     const a = camera(from), b = t ? camera(to) : a
-    for (const k of ['yaw', 'pitch', 's', 'cx', 'cy']) cam[k] = mix(a[k], b[k], t)
+    for (const k of ['yaw', 'pitch', 's']) cam[k] = mix(a[k], b[k], t)
+    cam.cx = W / 2; cam.cy = HT / 2
     cam.cos = Math.cos(cam.yaw); cam.sin = Math.sin(cam.yaw); cam.cp = Math.cos(cam.pitch); cam.sp = Math.sin(cam.pitch)
+    const scrolled = scrollY, middleY = scrolled + HT / 2, by = (middleY - (lastMiddle ?? middleY)) / (cam.s * cam.sp)
+    lastMiddle = middleY
+    focus.x += by * cam.sin; focus.z += by * cam.cos
+    const dark = from === kinds.private ? 1 - t : to === kinds.private ? t : 0
+    if (dark) {
+      // Slide the field so that whole keys land where the code goes.
+      const r = digitsEl.getBoundingClientRect(), g = ground(r.left + r.width / 2, r.top + r.height / 2, {}, 0.4)
+      code.x = Math.round(g.x - middle.x); code.z = Math.round(g.z - middle.z)
+      focus.x -= (g.x - middle.x - code.x) * dark; focus.z -= (g.z - middle.z - code.z) * dark
+    }
+    turn(scrolled, by)
     for (let i = 0; i < 3; i++) bg[i] = mix(from.bgC[i], to.bgC[i], t)
     const css = `rgb(${bg.map(v => Math.round(v * 255))})`
     if (css !== theme) {
       theme = css
       document.documentElement.style.backgroundColor = css
-      document.querySelector('meta[name=theme-color]').content = css
+      if (!t) document.querySelector('meta[name=theme-color]').content = css
       // Text still on screen from the section before stays readable as the page turns dark.
       document.body.classList.toggle('dark', bg[0] * 0.3 + bg[1] * 0.59 + bg[2] * 0.11 < 0.45)
     }
-    if (!gl) return
+    if (!working) return
 
     rects.length = 0
     for (const el of calm) {
@@ -310,6 +350,8 @@ const Sea = (() => {
     }
     const k = knobEl.getBoundingClientRect()
     ground(k.left + k.width / 2, k.top + k.height / 2, centre)
+    const s = stageEl.getBoundingClientRect()
+    ground(s.left + s.width / 2, s.top + s.height / 2, fold)
     if (state.ball) ground(state.ball.x, state.ball.y, ball, 0.5)
     if (pointer.on) { const g = ground(pointer.x, pointer.y, {}, 0.7); pointer.gx = g.x; pointer.gz = g.z } else pointer.gx = 1e4
     for (const big of bigs) placeBig(big, dt)
@@ -318,10 +360,13 @@ const Sea = (() => {
     used = 0
     const reach = cam.s * 2.4, fall = Math.pow(0.12, dt), tall = cam.cp * cam.s
     for (let i = 0; i < COUNT; i++) {
-      const x = X[i], z = Z[i]
-      const rx = x * cam.cos - z * cam.sin, rz = x * cam.sin + z * cam.cos
+      // The field never ends: keys that leave on one side come back on the other.
+      const u = i % N, v = Math.floor(i / N)
+      const x = u + N * Math.round((focus.x - u) / N), z = v + N * Math.round((focus.z - v) / N)
+      const fx = x - focus.x, fz = z - focus.z
+      const rx = fx * cam.cos - fz * cam.sin, rz = fx * cam.sin + fz * cam.cos
       const sx = cam.cx + cam.s * rx, sy = cam.cy + cam.s * rz * cam.sp
-      if (sx < -cam.s || sx > W + cam.s || sy < -cam.s || sy > HT + cam.s * 5) { H[i] *= 0.9; V[i] = 0; continue }
+      if (sx < -cam.s || sx > W + cam.s || sy < -MARGIN - TURN - cam.s || sy > HT + MARGIN + TURN + cam.s * 4) { seen[i] = 0; continue }
 
       out.i = i; out.keep = false; out.lit = 0; out.top = null; out.mix = 0
       from.shape(x, z, sx, sy)
@@ -370,8 +415,10 @@ const Sea = (() => {
         const az = dz - g.slide
         if (g.arrow > 0 && dx < g.q * 1.5 && az > -3.6 * g.q && az < 3.6 * g.q) h = Math.min(h, Math.max(g.ay - 0.15, 0.1) * mix(0.6, 2, smooth(g.q * 0.7, g.q * 1.5, dx)))
       }
+      if (strip) h *= smooth(W + cam.s * 0.2, W - cam.s * 1.8, sx)
       if (born < 3) h *= smooth(0, 0.6, born * 1.5 - Math.hypot(sx - W * 0.7, sy - HT / 2) / 900)
 
+      if (!seen[i]) { seen[i] = 1; H[i] = h; V[i] = 0; LIT[i] = 0 }
       const stiff = 150 + 90 * R[i]
       V[i] += (stiff * (h - H[i]) - 15 * V[i]) * dt
       H[i] += V[i] * dt
@@ -385,15 +432,41 @@ const Sea = (() => {
     }
     bigs.forEach(drawBig)
 
+    draw(front, scrolled)
+    if (warming) draw(back, scrolled)
+  }
+
+  function draw({ gl, uniforms, at }, scrolled) {
     gl.clearColor(bg[0], bg[1], bg[2], 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.useProgram(program)
     gl.uniform4f(uniforms.view, cam.cos, cam.sin, cam.cp, cam.sp)
-    gl.uniform3f(uniforms.place, cam.cx, cam.cy, cam.s)
-    gl.uniform2f(uniforms.size, W, HT)
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.uniform3f(uniforms.place, cam.cx, cam.cy + scrolled - at + MARGIN, cam.s)
+    gl.uniform2f(uniforms.size, W, HT + MARGIN * 2)
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, used * FLOATS)
     gl.drawArraysInstanced(gl.TRIANGLES, 0, vertices, used)
+  }
+
+  /// Decides which canvas is in front, and where the next one waits.
+  function place(pane, at) {
+    pane.at = Math.round(at)
+    pane.canvas.style.transform = `translate3d(0, ${pane.at - MARGIN}px, 0)`
+  }
+  function turn(scrolled, direction) {
+    const swap = () => {
+      [front, back] = [back, front]
+      front.canvas.style.zIndex = 1; back.canvas.style.zIndex = 0
+      warming = 0
+    }
+    if (warming && ++warming > 4) swap()
+    const off = Math.abs(scrolled - front.at)
+    if (off > MARGIN - 20) {
+      // A jump: there is nothing on the screen to keep steady.
+      place(back, scrolled)
+      swap()
+    } else if (off > TURN && !warming) {
+      place(back, scrolled + Math.sign(direction) * TURN * 0.8)
+      warming = 1
+    }
   }
 
   /// A wave from a point on the screen.
@@ -406,13 +479,16 @@ const Sea = (() => {
   }
 
   function start() {
-    if (gl) setUp()
+    if (working) panes.forEach(setUp)
+    for (const pane of panes) place(pane, scrollY)
+    front.canvas.style.zIndex = 1
     resize()
-    addEventListener('resize', resize)
-    canvas.addEventListener('webglcontextlost', e => e.preventDefault())
-    canvas.addEventListener('webglcontextrestored', () => { setUp(); resize() })
+    for (const pane of panes) {
+      pane.canvas.addEventListener('webglcontextlost', e => e.preventDefault())
+      pane.canvas.addEventListener('webglcontextrestored', () => { setUp(pane); W = 0 })
+    }
     requestAnimationFrame(frame)
   }
 
-  return { flat: !gl, state, ripple, start, bigs, pointer, before, still, clamp, layCode, wake: () => { awake = 60 } }
+  return { flat: !working, state, ripple, start, bigs, pointer, before, still, clamp, layCode, wake: () => { awake = 60 } }
 })()

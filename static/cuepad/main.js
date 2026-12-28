@@ -127,7 +127,7 @@ bigs.forEach((big, i) => {
         Sea.wake()
         if (t < 1) return
         big.arrow = 1
-        big.v = -9
+        big.v = -6
         const r = big.el.getBoundingClientRect()
         Sea.ripple(r.left + r.width / 2, r.top + r.height * 0.65, 1.5)
       })
@@ -334,19 +334,20 @@ function radios(group, change) {
 // MARK: Trackpad
 {
   const surface = $('surface'), cursor = $('cursor'), section = $('track')
-  let x = innerWidth * 0.06, y = innerHeight * 0.8, vx = 0, vy = 0, held = false, last, visible = false
+  // Within the section, so the pointer scrolls with it.
+  let x = innerWidth * 0.06, y = section.offsetHeight * 0.84, vx = 0, vy = 0, held = false, last, visible = false
   new IntersectionObserver(e => {
     visible = e[0].isIntersecting
     cursor.classList.toggle('on', visible)
-    state.ball = visible ? { x, y } : null
+    if (!visible) state.ball = null
     // A first flick, to show what it does.
-    if (visible && !surface.classList.contains('used') && !still.matches) { vx = innerWidth * 1.15; vy = innerHeight * 0.16 }
+    if (visible && !surface.classList.contains('used') && !still.matches) { vx = innerWidth * 1.15; vy = innerHeight * 0.1 }
   }, { threshold: 0.55 }).observe(section)
   const move = (dx, dy) => {
     x += dx; y += dy
     if (x < 10 || x > innerWidth - 40) { vx *= -0.6; x = clamp(x, 10, innerWidth - 40) }
-    if (y < 10 || y > innerHeight - 50) { vy *= -0.6; y = clamp(y, 10, innerHeight - 50) }
-    if (visible) state.ball = { x, y }
+    const bottom = section.offsetHeight - 50
+    if (y < 10 || y > bottom) { vy *= -0.6; y = clamp(y, 10, bottom) }
   }
   const finger = e => {
     const r = surface.getBoundingClientRect()
@@ -371,6 +372,7 @@ function radios(group, change) {
       move(vx * dt, vy * dt)
       Sea.wake()
     }
+    state.ball = { x, y: y + section.getBoundingClientRect().top }
     cursor.style.transform = `translate(${x}px, ${y}px)`
   })
 }

@@ -10,8 +10,9 @@
 }
 * { box-sizing: border-box; margin: 0 }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
-body { font: 500 clamp(17px, 1.3vw, 21px)/1.5 Hanken, system-ui, sans-serif; color: var(--ink); overflow-x: clip; -webkit-font-smoothing: antialiased }
-#sea { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; display: block }
+body { position: relative; font: 500 clamp(17px, 1.3vw, 21px)/1.5 Hanken, system-ui, sans-serif; color: var(--ink); overflow-x: clip; -webkit-font-smoothing: antialiased }
+.sea { position: absolute; inset: 0; z-index: -1; overflow: hidden; overflow: clip }
+.sea canvas { position: absolute; left: 0; top: 0; width: 100%; display: block; will-change: transform }
 a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: .09em }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 5px; border-radius: 14px }
@@ -145,7 +146,7 @@ kbd { font: 700 15px Hanken, sans-serif; background: #fff; color: #101C38; borde
 .surface::before { content: ""; position: absolute; width: 110px; aspect-ratio: 1; border-radius: 50%; background: #9FE4F2; left: var(--x, 50%); top: var(--y, 50%); translate: -50% -50%; scale: 0; transition: scale .25s var(--spring) }
 .surface:not(.used)::before { scale: .75 }
 .surface.down::before { scale: 1 }
-#cursor { position: fixed; left: 0; top: 0; width: 54px; z-index: 2; pointer-events: none; fill: #fff; stroke: #04323D; stroke-width: 3.4; stroke-linejoin: round; opacity: 0; transition: opacity .3s }
+#cursor { position: absolute; left: 0; top: 0; width: 54px; z-index: 2; pointer-events: none; fill: #fff; stroke: #04323D; stroke-width: 3.4; stroke-linejoin: round; opacity: 0; transition: opacity .3s }
 #cursor.on { opacity: 1 }
 
 /* Feel */
@@ -216,8 +217,9 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
 @media (max-width: 900px) {
   .wide { display: none }
   section { padding-block: 16vh }
-  #top { justify-content: flex-start; padding-top: 112px }
-  .big { right: auto; left: 50%; top: auto; bottom: 5svh; translate: -50% 0; width: min(46vw, 24svh) }
+  #top { justify-content: flex-start; padding: 112px var(--edge) 5svh }
+  /* In the flow, so it can never run into the text or buttons. */
+  .big { position: relative; right: auto; top: auto; translate: none; width: min(46vw, 24svh); margin: auto }
   .desk, .split { grid-template-columns: 1fr }
   .desk { gap: 46px }
   .mac { min-height: 0; height: 330px }
@@ -238,10 +240,68 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
   [data-pose=laptop] .port { transform: rotateX(-14deg) scale(1.2) }
   .pills button { padding: 11px 15px; font-size: 15px }
   dd { padding-left: 0 }
-  #digits { height: 420px }
-  #get { padding-bottom: 54svh }
-  #get .big { bottom: 15svh }
+  #get { padding-bottom: 34px }
+  #get .big { margin: 60px auto 70px }
+  footer { position: static }
 }
+/* Short and narrow, like iPhone Duo's front screen: 382 by 580 between Safari's bars. */
+@media (max-width: 900px) and (max-height: 700px) {
+  body { font-size: 16px }
+  header { padding-block: 12px }
+  h1 { font-size: min(13.4vw, 72px) }
+  h2, #get h2 { font-size: min(12vw, 72px) }
+  .lead { font-size: 17px; line-height: 1.36 }
+  .copy { gap: 18px }
+  .wide-key { font-size: 16px }
+  .wide-key .cap { padding: .72em 1.15em .78em }
+  .head { gap: 12px; margin-bottom: 34px }
+  section { padding-block: 13vh }
+  #top { padding-top: 78px; padding-bottom: 34px }
+  .big { width: min(34vw, 23svh) }
+  .knob { width: min(100%, 46vh) }
+  .dialbox { gap: 22px }
+  /* The computer and the whole pad together on one screen. */
+  .desk { gap: 34px }
+  .mac { height: 222px; font-size: 13px }
+  .bar { padding: 4px 14px }
+  .sent { min-height: 40px; padding: 7px 16px }
+  .stick { width: 14% }
+  .song { padding: 8px 14px } .title { padding: 5px 14px }
+  .disc { width: 40px; height: 40px; border-width: 11px } .disc::after { left: 7px; top: -10px; height: 9px }
+  .spot { font-size: 15px; padding: 10px 14px }
+  .pad { border-radius: 28px }
+  .pad .key { aspect-ratio: 1.02 }
+  .pad .cap { padding: 11% 11% 9% }
+  .pad svg.icon { width: 24px }
+  .feels .key { aspect-ratio: 1.08 }
+  .wave { width: 48% }
+  .feels .key:last-child .wave { width: 27% }
+  .lab { font-size: 17px; gap: 2px } .lab svg.icon { width: 40px; height: 40px }
+  .mark::after { width: 8px; height: 22px; margin-left: -4px }
+  .surface { aspect-ratio: 1.45 }
+  .stage { width: min(100%, 62vh) }
+}
+/* Short but wide, like iPhone Duo opened out or a phone on its side: things sit side by side again. */
+@media (min-width: 700px) and (max-width: 900px) and (max-height: 700px) {
+  h1 { font-size: min(9.4vw, 19vh) }
+  h2, #get h2 { font-size: min(7.6vw, 17vh) }
+  .big, #get .big { position: absolute; right: 11vw; top: 50%; translate: 0 -38%; margin: 0; width: min(24vw, 42vh) }
+  #get .copy { max-width: 58% }
+  .gets .key { min-width: 0 }
+  .desk, .split { grid-template-columns: 1fr 1fr; gap: 34px }
+  .mac { height: auto }
+  .pad .cap { font-size: min(1.45vw, 13px) }
+  .split .text { order: 0 }
+  .knob { width: min(100%, 58vh) }
+  .feels { grid-template-columns: repeat(5, 1fr) }
+  .feels .key, .feels .key:last-child { aspect-ratio: .72; grid-column: auto }
+  .feels .key .cap, .feels .key:last-child .cap { padding: 12%; font-size: 14px }
+  .feels .key b { font-size: 22px }
+  .wave, .feels .key:last-child .wave { width: 100%; margin: 0 0 auto }
+  footer { margin-top: 40px }
+}
+/* The code goes on two rows here. Matches sea.js. */
+@media (max-width: 559px) { #digits { height: calc(84vw + 24px) } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
   *, ::before, ::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important }
