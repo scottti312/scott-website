@@ -32,7 +32,10 @@ header { position: absolute; inset: 0 0 auto; padding: 22px var(--edge); display
 nav { display: flex; align-items: center; gap: 28px; font-weight: 650 }
 nav a { text-decoration: none }
 nav a:hover { text-decoration: underline }
-#sound { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px }
+#sound, #theme { width: 44px; height: 44px; display: grid; place-items: center }
+#sound { margin-right: -10px; margin-left: -20px }
+#theme.turned i { animation: turn-in .6s var(--spring) }
+@keyframes turn-in { from { rotate: -120deg; scale: .3 } }
 
 section { position: relative; min-height: 100vh; min-height: 100svh; padding: 20vh var(--edge); display: flex; flex-direction: column; justify-content: center }
 #top { padding-block: 110px 60px }
@@ -374,4 +377,60 @@ footer { position: absolute; left: var(--edge); bottom: 34px; display: flex; fle
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
   *, ::before, ::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important }
+}
+
+/* Dark: the app icon's night colours. Solid things rest deep and muted, and light up in full colour when pressed, as in the app.
+   The field of keys has its own colours, in sea.js. */
+/* The new theme grows over the old one; main.js shapes it. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal }
+.switching *, .switching *::before, .switching *::after { transition: none !important }
+[data-theme=dark] {
+  color-scheme: dark; --ink: #F7E9EE; background: #140C11;
+  .skip:focus { background: #2A2A31 }
+  .brand svg rect:first-of-type { fill: #A02446 } .brand svg rect:last-of-type { fill: #FF4F79 }
+  .wide-key.pale { --t: #FF4F79 !important; --s: #A02446 !important; --k: #2A0712 !important }
+
+  #try { --ink: #E8EEFC }
+  #more, #private { --ink: #F7E9EE; color: var(--ink) }
+  .cues button { background: #222C45; box-shadow: 0 4px 0 #070B16 }
+  .cues button:active { box-shadow: 0 1px 0 #070B16 }
+  .cues i { background: #35425F }
+  .cues .did i { background: #4CCB9A; color: #06301F }
+
+  /* The pretend computer goes dark too. */
+  .mac { background: #1B3A6E; box-shadow: 0 0 0 9px #05070D, 0 20px 0 9px #222C45 }
+  .bar, .win, .tabs .on { background: #1C2130 }
+  .win { box-shadow: 0 .45em 0 #10274E }
+  .title, .tabs { background: #2A3247 }
+  .win.front .title, #apps .on { color: #101C38 }
+  .x { background: #05070D }
+  #notes .sel, mark { color: #101C38 }
+  #music, #browser .hero-in { filter: brightness(.82) }
+  kbd { box-shadow: 0 3px 0 #56678F; background: #DCE7FB }
+  .pad { box-shadow: 0 0 0 9px #05070D, 0 20px 0 9px #222C45; background: #05070D }
+
+  #dial { --ink: #FFE3F1; --plate: #2A1521; --s: #7A2C56 }
+  #dial[data-mode=Scroll] { --ink: #DDF7FD; --plate: #0E272E; --s: #11606F }
+  #dial[data-mode=Zoom] { --ink: #DDF8EC; --plate: #0E2A1F; --s: #116043 }
+  .dialbox { box-shadow: inset 0 4px 0 color-mix(in srgb, var(--plate), #fff 9%), 0 16px 0 color-mix(in srgb, var(--s), #000 35%) }
+  .face { background: color-mix(in srgb, var(--t), #000 48%); box-shadow: inset 0 4px 0 color-mix(in srgb, var(--t), #000 22%) }
+  .under { background: color-mix(in srgb, var(--s), #000 35%) }
+  .face::before { background: var(--t) }
+  .knob.down :is(.lab, .mark) { --ink: #14080E; color: var(--ink) }
+  .knob line { stroke: var(--t) }
+  .pills { background: #26232B }
+  .pills [aria-checked=true] { color: #14080E }
+
+  #track { --ink: #DDF7FD }
+  .surface { background: #0F2A32; box-shadow: inset 0 4px 0 #1B3F49, 0 16px 0 #0E4D5A }
+  .surface::before { background: #1E6677 }
+
+  #feel { --ink: #EEE9FF }
+  .feels .cap { color: color-mix(in srgb, var(--t), #fff 72%); background: color-mix(in srgb, var(--t), #000 52%);
+    box-shadow: inset 0 3px 0 color-mix(in srgb, var(--t), #000 30%), 0 var(--d) 0 color-mix(in srgb, var(--s), #000 48%) }
+  .feels .cap::before { background: var(--t) }
+  .feels .key:is(:active, .down) .cap { color: var(--k); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--t), #fff 45%), 0 2px 0 var(--s) }
+
+  #duo { --ink: #DDF8EC }
+  .gets .key:not(.mine) { --t: #2F2C35; --s: #17151B; --k: #FFF }
 }

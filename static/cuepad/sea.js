@@ -108,10 +108,19 @@ const Sea = (() => {
       shape(x, z) { out.h = swell(x, z, time) } },
   }
   for (const k of Object.values(kinds)) for (const c of ['bg', 'top', 'side']) k[c + 'C'] = rgb(k[c])
+  /// Each section after dark: the background, a key's cap and its side. The code's field is dark either way.
+  const nights = {
+    hero: ['#140C11', '#1D1118', '#4A1A2C'], try: ['#0B1020', '#121A2F', '#26375F'], dial: ['#1D0E17', '#1D0E17', '#642749'],
+    track: ['#07181E', '#0C232B', '#155666'], feel: ['#110D23', '#1A1435', '#3D2C80'], duo: ['#071A12', '#0D271C', '#17603F'],
+    more: ['#170E12', '#21151B', '#4A2A36'], get: ['#140C11', '#1D1118', '#4A1A2C'],
+  }
+  const dialNights = { Volume: ['#1D0E17', '#642749', '#F083BB'], Scroll: ['#07181E', '#155666', '#45C9E3'], Zoom: ['#071A12', '#17603F', '#4CCB9A'] }
+  const dialDays = Object.fromEntries(Object.entries(dials).map(([name, d]) => [name, [d.bg, d.side, d.crest]]))
+  let dark = false
 
   /// Moves the dial section towards the colours of what the dial does now.
-  function tintDial(dt) {
-    if (dials[state.mode].on === 1) return
+  function tintDial(dt, now) {
+    if (dials[state.mode].on === 1 && !now) return
     const step = still.matches ? 1 : 1 - Math.exp(-dt * 9)
     let sum = 0
     for (const [name, d] of Object.entries(dials)) {
@@ -127,6 +136,20 @@ const Sea = (() => {
       topC[c] = bgC[c]
     }
     awake = Math.max(awake, 30)
+  }
+
+  /// Changes every colour at once; the page's theme change covers the join.
+  function dress(night) {
+    dark = night
+    for (const [name, k] of Object.entries(kinds)) {
+      if (!nights[name]) continue
+      const colours = night ? nights[name] : [k.bg, k.top, k.side]
+      ;['bgC', 'topC', 'sideC'].forEach((c, i) => { k[c] = rgb(colours[i]) })
+    }
+    for (const [name, d] of Object.entries(dials)) [d.bg, d.side, d.crest] = night ? dialNights[name].map(rgb) : dialDays[name]
+    tintDial(0, true)
+    theme = ''; themed = 0
+    wake()
   }
 
   // MARK: Code, in keys
@@ -340,7 +363,7 @@ const Sea = (() => {
   }
 
   // MARK: Big key and arrow, straight from the icon
-  const white = [1, 1, 1], whiteSide = rgb('#FFB3C6'), gold = rgb('#FFC93C'), goldSide = rgb('#C4871A')
+  const white = [1, 1, 1], whiteSide = rgb('#FFB3C6'), pink = rgb('#FF4F79'), pinkSide = rgb('#A02446'), gold = rgb('#FFC93C'), goldSide = rgb('#C4871A')
   function placeBig(big, dt, scrolled) {
     const r = spots.get(big.el), y = r.top - scrolled
     big.on = y + r.height > -300 && y < HT + 300
@@ -360,7 +383,7 @@ const Sea = (() => {
   function drawBig(big) {
     if (!big.on || big.h < 0.03) return
     const q = big.q, { x, z } = big
-    put(x, 0, z, big.h, q, q, q * 0.55, 0, white, clamp((q * 0.95 - big.h) / q * 2.4, 0, 1), whiteSide, 0.05 * q)
+    put(x, 0, z, big.h, q, q, q * 0.55, 0, dark ? pink : white, clamp((q * 0.95 - big.h) / q * 2.4, 0, 1), dark ? pinkSide : whiteSide, 0.05 * q)
     if (big.arrow <= 0) return
     const w = q * 0.17, y = big.ay, t = q * 0.26
     const stroke = (ax, az, bx, bz) => {
@@ -435,12 +458,12 @@ const Sea = (() => {
     const middleY = scrolled + HT / 2, by = (middleY - (lastMiddle ?? middleY)) / (cam.s * cam.sp)
     lastMiddle = middleY
     focus.x += by * cam.sin; focus.z += by * cam.cos
-    const dark = from === kinds.private ? 1 - t : to === kinds.private ? t : 0
-    if (dark) {
+    const coded = from === kinds.private ? 1 - t : to === kinds.private ? t : 0
+    if (coded) {
       // Slide the field so that whole keys land where the code goes.
       const r = spots.get(digitsEl), g = ground(r.left + r.width / 2, r.top - scrolled + r.height / 2, {}, 0.4)
       code.x = Math.round(g.x - middle.x); code.z = Math.round(g.z - middle.z)
-      focus.x -= (g.x - middle.x - code.x) * dark; focus.z -= (g.z - middle.z - code.z) * dark
+      focus.x -= (g.x - middle.x - code.x) * coded; focus.z -= (g.z - middle.z - code.z) * coded
     }
     turn(scrolled, dy)
     for (let i = 0; i < 3; i++) bg[i] = mix(from.bgC[i], to.bgC[i], t)
@@ -633,5 +656,5 @@ const Sea = (() => {
     ask()
   }
 
-  return { flat: !working, state, ripple, start, bigs, pointer, before, still, clamp, layCode, ask, wake }
+  return { flat: !working, state, ripple, start, bigs, pointer, before, still, clamp, layCode, ask, wake, dress }
 })()

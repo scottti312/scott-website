@@ -14,6 +14,10 @@
 <link rel="canonical" href="https://www.scott-ti.com/cuepad">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="darkreader-lock">
+<script>
+  try { document.documentElement.dataset.theme = localStorage.getItem('theme') || '' } catch {}
+  if (!document.documentElement.dataset.theme) document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+</script>
 <link rel="icon" href="/cuepad/icon.png">
 <link rel="apple-touch-icon" href="/cuepad/icon.png">
 <link rel="preload" href="/cuepad/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
@@ -31,6 +35,7 @@
     <a class="wide" href="#try">Try it</a>
     <a class="wide" href="#private">Privacy</a>
     <a class="wide" href="https://github.com/scottti312/cuepad">GitHub</a>
+    <button id="theme" type="button" aria-pressed="false" aria-label="Dark theme"><i></i></button>
     <button id="sound" type="button" aria-pressed="true" aria-label="Key sounds"><i data-i="sound"></i></button>
   </nav>
 </header>
@@ -41,7 +46,7 @@
       <h1 data-calm>The right key, on&nbsp;cue.</h1>
       <p class="lead" data-calm>Cuepad turns your iPhone or iPad into big, tactile keys, a dial and a trackpad for your Mac, Windows or Linux PC.</p>
       <div class="row" data-calm>
-        <a class="key wide-key" style="--t:#fff;--s:#FFB3C6;--k:#4A0F20" href="#get"><span class="cap">Get Cuepad</span></a>
+        <a class="key wide-key pale" style="--t:#fff;--s:#FFB3C6;--k:#4A0F20" href="#get"><span class="cap">Get Cuepad</span></a>
         <a class="key wide-key" style="--t:#FFC93C;--s:#C4871A;--k:#3D2600" href="#try"><span class="cap">Press some keys</span></a>
       </div>
     </div>

@@ -58,8 +58,8 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
 
   // MARK: Colours (Theme.swift)
   const look = { mode: 'system', design: 'classic', pattern: 'halftone' }
-  const night = matchMedia('(prefers-color-scheme: dark)')
-  const isDark = () => look.mode === 'system' ? night.matches : look.mode !== 'light'
+  // The pad's System is the page's theme.
+  const isDark = () => look.mode === 'system' ? document.documentElement.dataset.theme === 'dark' : look.mode !== 'light'
   const designs = { classic: { corner: .26, height: 1 }, pebble: { corner: .4, height: 1 }, porcelain: { corner: .26, height: 1 }, outline: { corner: .22, height: .8 } }
   const softened = { '8B6CFF': '9479FF', '3D8BFF': '4C93FF', '22D3EE': '45C9E3', '34D399': '4CCB9A', 'A3E635': 'AEDB57', 'FBBF24': 'F9C64E', 'FB7A3C': 'FA8A54', 'FF5C6C': 'FB6C7A', 'F472B6': 'F083BB' }
   const rgb = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
@@ -107,7 +107,7 @@ const symbol = name => `<svg class="sym" viewBox="0 0 24 24" aria-hidden="true">
     ui.style.setProperty('--back', css(backdrop(pages[current].tint)))
     drawPattern(); layout()
   }
-  night.addEventListener('change', () => repaint())
+  addEventListener('themechange', () => repaint())
 
   // MARK: Background (PadBackground.swift)
   const patterns = ['halftone', 'waves', 'ripples', 'crosses', 'weave', 'sprinkles', 'plain']

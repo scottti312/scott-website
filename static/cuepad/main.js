@@ -37,10 +37,54 @@ Object.assign(icons, {
   chat: '<path d="M4 5h16v11h-9l-4 4v-4H4z"/>', leave: '<path d="M3 13c5-5 13-5 18 0l-2 3.500-4-1.500v-2.500a10 10 0 0 0-6 0V15l-4 1.500z"/>',
   sticker: '<path d="M4 20 20 4M12.500 4H20v7.500"/>', note: '<circle cx="7" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M10 18V6l11-2v12"/>',
 })
+Object.assign(icons, {
+  moon: '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>',
+  sun: '<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5"/>',
+})
 icons.sound = icons.volume
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`
 const setIcon = (el, name) => { el.innerHTML = icon(name) }
 document.querySelectorAll('[data-i]').forEach(el => setIcon(el, el.dataset.i))
+
+// MARK: Light and dark. Follows the computer until the button is pressed.
+{
+  const root = document.documentElement, button = $('theme'), night = matchMedia('(prefers-color-scheme: dark)')
+  let chosen = false, turns = 0
+  try { chosen = !!localStorage.getItem('theme') } catch {}
+  const wear = name => {
+    root.dataset.theme = name
+    const dark = name === 'dark'
+    button.setAttribute('aria-pressed', dark)
+    setIcon(button.firstElementChild, dark ? 'sun' : 'moon')
+    Sea.dress(dark)
+    dispatchEvent(new Event('themechange'))
+  }
+  /// The new theme grows out of the button in the shape of a key, and a wave runs through the field with it.
+  function change(name) {
+    const r = button.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
+    button.classList.remove('turned'); button.offsetWidth; button.classList.add('turned')
+    if (!document.startViewTransition || Sea.still.matches) { wear(name); Sea.ripple(x, y, 1.6); return }
+    const turn = ++turns, w = root.clientWidth, h = innerHeight
+    root.classList.add('switching')
+    const transition = document.startViewTransition(() => wear(name))
+    transition.ready.then(() => {
+      // A square with round corners has to be a quarter bigger than the furthest edge to cover it.
+      const shape = half => `inset(${y - half}px ${w - x - half}px ${h - y - half}px ${x - half}px round ${half * 0.6}px)`
+      const far = Math.max(x, w - x, y, h - y) * 1.25
+      root.animate({ clipPath: [shape(0), shape(far)] }, { duration: 750, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'both', pseudoElement: '::view-transition-new(root)' })
+      Sea.ripple(x, y, 1.8)
+    }, () => {})
+    transition.finished.finally(() => { if (turn === turns) root.classList.remove('switching') })
+  }
+  button.onclick = () => {
+    const name = root.dataset.theme === 'dark' ? 'light' : 'dark'
+    chosen = true
+    try { localStorage.setItem('theme', name) } catch {}
+    change(name)
+  }
+  night.addEventListener('change', () => { if (!chosen) change(night.matches ? 'dark' : 'light') })
+  wear(root.dataset.theme)
+}
 
 // MARK: Sound. The app's own knock: an impact on a damped body, worked out sample by sample.
 const Sound = (() => {
